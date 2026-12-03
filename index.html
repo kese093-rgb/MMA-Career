@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>UFC GAME</title>
+<script>
+window.addEventListener("error", function (e) {
+  try { var d = document.getElementById("err-box");
+    if (!d) { d = document.createElement("div"); d.id = "err-box"; d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#d7191c;color:#fff;padding:10px;border-radius:8px;font:12px monospace;white-space:pre-wrap"; document.body.appendChild(d); }
+    d.textContent += "Ошибка: " + (e.message || "script") + (e.lineno ? " (строка " + e.lineno + ")" : "") + "\n"; } catch (x) {}
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --red:#d7191c; --red-d:#a50f12; --red-l:#fdecec; --blue:#0b2a6f; --blue-l:#4a67a8; --line:#f3b8b9; --bg:#ffffff; }
+html, body { min-height:100%; background:var(--bg); color:var(--blue); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+.screen { display:none; padding:22px 16px 70px; min-height:100vh; }
+.screen.active { display:block; }
+#screen-start.active { display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+.title-main { font-size:clamp(2rem,9vw,3.4rem); font-weight:900; letter-spacing:5px; text-align:center; text-transform:uppercase; color:var(--red); line-height:1.05; }
+.title-sm { font-size:1.25rem; font-weight:900; text-align:center; letter-spacing:2px; text-transform:uppercase; color:var(--blue); margin-bottom:4px; }
+.subtitle { text-align:center; color:var(--blue-l); letter-spacing:6px; text-transform:uppercase; font-size:.7rem; margin:6px 0 22px; }
+.stripe { height:6px; max-width:220px; margin:14px auto; background:linear-gradient(90deg,var(--red) 0 70%,var(--blue) 70% 100%); border-radius:3px; }
+.btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:17px 22px; border:2px solid var(--red); border-radius:14px; font-size:.95rem; font-weight:900; letter-spacing:2px; text-transform:uppercase; cursor:pointer; background:var(--red); color:#fff; transition:transform .12s, background .12s; }
+.btn:active { transform:scale(.98); }
+.btn:disabled { opacity:.5; }
+.btn.secondary { background:#fff; color:var(--red); }
+.btn.big { padding:26px 22px; font-size:1.25rem; }
+.btn.small { padding:9px 14px; font-size:.72rem; width:auto; letter-spacing:1px; }
+.wrap { max-width:480px; margin:0 auto; }
+.stack { display:flex; flex-direction:column; gap:14px; margin-top:22px; }
+.form-group { max-width:480px; margin:0 auto 18px; }
+.form-label { display:block; font-size:.68rem; font-weight:800; letter-spacing:3px; text-transform:uppercase; color:var(--red); margin-bottom:8px; }
+.form-input { width:100%; padding:14px 16px; border-radius:10px; border:2px solid var(--line); background:#fff; color:var(--blue); font-size:1rem; outline:none; }
+.form-input:focus { border-color:var(--red); }
+.card { max-width:480px; margin:0 auto 16px; padding:16px; border:2px solid var(--line); border-radius:14px; background:#fff; }
+.hint { color:var(--blue-l); font-size:.8rem; line-height:1.4; margin-top:6px; }
+.error-msg { max-width:480px; margin:10px auto; padding:12px 16px; border-radius:10px; background:var(--red-l); color:var(--red-d); border-left:4px solid var(--red); font-size:.85rem; display:none; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chip { padding:10px 14px; border:2px solid var(--line); border-radius:999px; font-size:.82rem; font-weight:700; cursor:pointer; color:var(--blue); background:#fff; user-select:none; }
+.chip.active { background:var(--red); border-color:var(--red); color:#fff; }
+.swatches { display:flex; flex-wrap:wrap; gap:8px; }
+.sw { width:34px; height:34px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px var(--line); cursor:pointer; }
+.sw.active { box-shadow:0 0 0 3px var(--blue); }
+.logo-prev { display:flex; justify-content:center; padding:8px 0 14px; }
+.seg { display:flex; gap:8px; }
+.seg .chip { flex:1; text-align:center; border-radius:12px; }
+.toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%,30px); background:var(--blue); color:#fff; padding:12px 18px; border-radius:12px; font-size:.85rem; opacity:0; pointer-events:none; transition:all .25s; z-index:9999; max-width:90%; text-align:center; }
+.toast.show { opacity:1; transform:translate(-50%,0); }
+.toast.success { background:#15803d; }
+.promo-head { display:flex; align-items:center; gap:14px; justify-content:center; margin-bottom:6px; }
+.looks { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+.look { border:2px solid var(--line); border-radius:10px; padding:2px; cursor:pointer; background:#fff; }
+.look.active { border-color:var(--red); background:var(--red-l); }
+.look svg { width:100%; height:auto; display:block; }
+.big-fighter { display:flex; justify-content:center; background:linear-gradient(180deg,#fff 0%,var(--red-l) 100%); border:2px solid var(--line); border-radius:16px; padding:8px 0 2px; margin-bottom:10px; }
+.big-fighter svg { height:300px; width:auto; }
+.rec { display:flex; justify-content:center; gap:22px; text-align:center; margin-top:10px; }
+.rec b { display:block; font-size:1.5rem; color:var(--red); }
+.rec span { font-size:.65rem; letter-spacing:2px; text-transform:uppercase; color:var(--blue-l); }
+.row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--red-l); font-size:.9rem; }
+.row:last-child { border-bottom:none; }
+.loading { text-align:center; padding:30px; color:var(--blue-l); letter-spacing:3px; text-transform:uppercase; font-size:.75rem; }
+.hub { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+.hub .btn { padding:15px 8px; font-size:.78rem; letter-spacing:1px; flex-direction:column; gap:4px; }
+.badge-belt { display:inline-block; background:linear-gradient(180deg,#fde68a,#f59e0b); color:#7c2d12; font-weight:900; font-size:.65rem; letter-spacing:2px; padding:3px 9px; border-radius:999px; text-transform:uppercase; }
+.pts-big { text-align:center; margin:4px 0 12px; }
+.pts-big b { display:block; font-size:2.2rem; color:var(--red); line-height:1; }
+.pts-big span { font-size:.65rem; letter-spacing:3px; text-transform:uppercase; color:var(--blue-l); }
+.stat-row { display:grid; grid-template-columns:118px 1fr 34px 54px; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--red-l); font-size:.82rem; }
+.stat-row:last-child { border-bottom:none; }
+.bar { height:10px; background:var(--red-l); border-radius:6px; overflow:hidden; }
+.bar > i { display:block; height:100%; background:linear-gradient(90deg,var(--red),#ff6b6b); border-radius:6px; transition:width .3s; }
+.bar.blue > i { background:linear-gradient(90deg,#1d4ed8,#60a5fa); }
+.plus { border:2px solid var(--red); background:var(--red); color:#fff; border-radius:9px; font-weight:900; padding:4px 0; width:100%; font-size:.78rem; cursor:pointer; }
+.plus:disabled { opacity:.3; }
+.tac-group { margin-bottom:16px; }
+.tac-group .form-label { margin-bottom:4px; }
+.fight-row { padding:12px 0; border-bottom:1px solid var(--red-l); cursor:pointer; }
+.fight-row:last-child { border-bottom:none; }
+.fight-row .vs { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:800; font-size:.88rem; }
+.fight-row .meta { font-size:.72rem; color:var(--blue-l); margin-top:3px; display:flex; justify-content:space-between; gap:8px; }
+.fight-row.mine { background:var(--red-l); margin:0 -16px; padding:12px 16px; }
+.tag { display:inline-block; font-size:.6rem; font-weight:900; letter-spacing:1.5px; padding:2px 7px; border-radius:6px; text-transform:uppercase; background:var(--red-l); color:var(--red); }
+.tag.live { background:var(--red); color:#fff; animation:pulse 1.2s infinite; }
+.tag.gold { background:#fde68a; color:#7c2d12; }
+@keyframes pulse { 50% { opacity:.55; } }
+.fv-top { display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:end; }
+.fv-top .side { text-align:center; }
+.fv-top .side svg { height:150px; width:auto; }
+.fv-top .side.r svg { transform:scaleX(-1); }
+.fv-top .nm { font-weight:900; font-size:.85rem; line-height:1.1; }
+.fv-mid { text-align:center; padding-bottom:30px; }
+.fv-mid b { font-size:1.6rem; color:var(--red); display:block; }
+.fv-bars { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:10px 0 4px; }
+.fv-bars .lbl { font-size:.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--blue-l); margin:4px 0 2px; }
+.feed { margin-top:12px; display:flex; flex-direction:column; gap:6px; }
+.feed .ln { padding:8px 11px; border-radius:10px; font-size:.84rem; line-height:1.3; border:1px solid var(--red-l); background:#fff; animation:fadein .35s; }
+.feed .ln small { color:var(--blue-l); font-size:.66rem; display:block; letter-spacing:1px; }
+.feed .ln.hit { border-color:#c7d2fe; background:#f5f7ff; }
+.feed .ln.miss { color:var(--blue-l); background:#fafafa; }
+.feed .ln.kd, .feed .ln.ko, .feed .ln.sub, .feed .ln.end { background:var(--red); color:#fff; font-weight:800; border-color:var(--red-d); }
+.feed .ln.kd small, .feed .ln.ko small, .feed .ln.sub small, .feed .ln.end small { color:#ffd5d5; }
+.feed .ln.round { background:var(--blue); color:#fff; font-weight:800; text-align:center; border-color:var(--blue); }
+.feed .ln.td, .feed .ln.subt, .feed .ln.clinch { background:#fff7ed; border-color:#fed7aa; }
+@keyframes fadein { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+.res-box { text-align:center; padding:14px; border-radius:14px; border:2px solid var(--red); background:var(--red-l); margin-top:12px; }
+.res-box b { display:block; font-size:1.15rem; color:var(--red); }
+.tabs { display:flex; gap:6px; margin-bottom:12px; }
+.tabs .chip { flex:1; text-align:center; border-radius:12px; padding:10px 4px; font-size:.75rem; }
+.rk-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--red-l); font-size:.86rem; cursor:pointer; }
+.rk-row:last-child { border-bottom:none; }
+.rk-n { width:22px; text-align:center; font-weight:900; color:var(--red); }
+.rk-row .nm { flex:1; font-weight:700; }
+.rk-sub { display:block; font-size:.72rem; color:var(--blue-l); font-weight:400; }
+select.form-input { appearance:auto; }
+.mini-art { width:34px; height:46px; flex:none; overflow:hidden; border-radius:8px; background:var(--red-l); }
+.mini-art svg { width:100%; height:auto; margin-top:-2px; }
+.small-note { font-size:.72rem; color:var(--blue-l); margin-top:4px; }
+</style>
+</head>
+<body>
+<div id="screen-start" class="screen">
+  <div id="start-logo"></div>
+  <h1 class="title-main">UFC GAME</h1>
+  <div class="stripe"></div>
+  <p class="subtitle" id="start-sub">Онлайн-промоушн</p>
+  <div class="wrap" style="width:100%;margin-top:30px"><button class="btn big" onclick="startGame()">Старт</button></div>
+</div>
+
+<div id="screen-main" class="screen">
+  <div class="wrap">
+    <div class="promo-head" id="main-promo"></div>
+    <div class="stripe"></div>
+    <div class="stack">
+      <button class="btn big" onclick="openDevLogin()">Аккаунт разработчика</button>
+      <button class="btn big secondary" onclick="openCareer()">Карьера</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-devcode" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Аккаунт разработчика</h1><div class="stripe"></div>
+    <div class="form-group" style="margin-top:24px"><label class="form-label">Секретный пароль</label><input id="dev-code" class="form-input" type="password" inputmode="numeric" autocomplete="off"></div>
+    <div id="devcode-error" class="error-msg"></div>
+    <div class="stack"><button class="btn" onclick="devLogin()">Войти</button><button class="btn secondary" onclick="showScreen('screen-main')">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-promo" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm" id="promo-title">Создание промоушна</h1><div class="stripe"></div>
+
+    <div class="form-group" style="margin-top:20px"><label class="form-label">Название</label><input id="pf-name" class="form-input" maxlength="40" placeholder="Например: Ultimate Fight League" oninput="pfSet('name',this.value)"></div>
+
+    <div class="card">
+      <label class="form-label">Логотип</label>
+      <div class="logo-prev" id="pf-logo-prev"></div>
+      <div class="form-group" style="margin-bottom:12px"><label class="form-label" style="color:var(--blue-l)">Надпись по центру</label><input id="pf-ltext" class="form-input" maxlength="10" oninput="pfLogo('text',this.value)"></div>
+      <label class="form-label" style="color:var(--blue-l)">Форма</label>
+      <div class="chips" id="pf-shapes" style="margin-bottom:12px"></div>
+      <label class="form-label" style="color:var(--blue-l)">Цвет фона</label>
+      <div class="swatches" id="pf-lbg" style="margin-bottom:12px"></div>
+      <label class="form-label" style="color:var(--blue-l)">Цвет текста</label>
+      <div class="swatches" id="pf-ltc"></div>
+    </div>
+
+    <div class="card">
+      <label class="form-label">Весовые категории</label>
+      <div class="seg" id="pf-weight"></div>
+      <p class="hint">Если да — три категории: лёгкий, средний, тяжёлый.</p>
+    </div>
+
+    <div class="card">
+      <label class="form-label">Основные цвета промоушна</label>
+      <label class="form-label" style="color:var(--blue-l)">Главный</label>
+      <div class="swatches" id="pf-c1" style="margin-bottom:12px"></div>
+      <label class="form-label" style="color:var(--blue-l)">Второй</label>
+      <div class="swatches" id="pf-c2"></div>
+    </div>
+
+    <div class="card"><label class="form-label">Вид спорта</label><div class="chips" id="pf-sport"></div></div>
+    <div class="card"><label class="form-label">Страна промоушна</label><div class="chips" id="pf-country"></div></div>
+
+    <div id="promo-error" class="error-msg"></div>
+    <div class="stack"><button class="btn" id="promo-save" onclick="promoSave()">Сохранить промоушн</button><button class="btn secondary" id="promo-back" onclick="devMenu()" style="display:none">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-dev" class="screen">
+  <div class="wrap">
+    <div class="promo-head" id="dev-promo"></div>
+    <div class="stripe"></div>
+    <div class="card" id="dev-promo-info" style="margin-top:18px"></div>
+    <div class="stack">
+      <button class="btn" onclick="devEvents()">🥊 Бои (карды)</button>
+      <button class="btn secondary" id="dev-weights-btn" onclick="devWeights()">⚖️ Весовые категории</button>
+      <button class="btn secondary" onclick="devFighters()">Бойцы</button>
+      <button class="btn secondary" onclick="devBots()">🤖 Создать ботов</button>
+      <button class="btn secondary" onclick="openRank(true)">🏆 Рейтинг</button>
+      <button class="btn secondary" onclick="openPromoForm(true)">Изменить промоушн</button>
+      <button class="btn secondary" onclick="devLogout()">Выйти</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-dev-fighters" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Бойцы</h1><div class="stripe"></div>
+    <div class="stack" style="margin:14px 0 12px"><button class="btn small" onclick="devBots()" style="margin:0 auto">🤖 Создать ботов</button></div><div class="card" id="dev-fighters-list" style="margin-top:16px"></div>
+    <div class="stack"><button class="btn secondary" onclick="devMenu()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-auth" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Карьера</h1><div class="stripe"></div>
+    <p class="hint" style="text-align:center;margin-bottom:18px">Войди или создай аккаунт: ник и пароль (минимум 6 символов)</p>
+    <div class="form-group"><label class="form-label">Ник</label><input id="auth-nick" class="form-input" maxlength="20" autocomplete="username"></div>
+    <div class="form-group"><label class="form-label">Пароль</label><input id="auth-pass" class="form-input" type="password" autocomplete="current-password"></div>
+    <div id="auth-error" class="error-msg"></div>
+    <div class="stack"><button class="btn" id="auth-btn" onclick="authGo()">Войти / Создать аккаунт</button><button class="btn secondary" onclick="showScreen('screen-main')">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-fighter-create" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Создание бойца</h1><div class="stripe"></div>
+    <div class="big-fighter" id="fc-big" style="margin-top:14px"></div>
+    <div class="card"><label class="form-label">Внешность</label><div class="looks" id="fc-looks"></div></div>
+    <div class="form-group"><label class="form-label">Имя</label><input id="fc-first" class="form-input" maxlength="20"></div>
+    <div class="form-group"><label class="form-label">Фамилия</label><input id="fc-last" class="form-input" maxlength="24"></div>
+    <div class="card"><label class="form-label">Страна</label><div class="chips" id="fc-country"></div></div>
+    <div class="card"><label class="form-label">Стиль боя</label><div class="chips" id="fc-style"></div></div>
+    <div class="card" id="fc-wc-card" style="display:none"><label class="form-label">Весовая категория</label><div class="chips" id="fc-wc"></div></div>
+    <div id="fc-error" class="error-msg"></div>
+    <div class="stack"><button class="btn" id="fc-btn" onclick="fighterCreate()">Создать бойца</button><button class="btn secondary" onclick="showScreen('screen-main')">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-career" class="screen">
+  <div class="wrap">
+    <div class="promo-head" id="car-promo"></div>
+    <div class="stripe"></div>
+    <div class="big-fighter" id="car-big" style="margin-top:14px"></div>
+    <div style="text-align:center"><h1 class="title-sm" id="car-name"></h1><div id="car-belt"></div></div>
+    <p class="subtitle" id="car-sub" style="margin-bottom:8px"></p>
+    <div class="rec" id="car-rec"></div>
+    <div class="card" id="car-wc-card" style="margin-top:16px;display:none"><label class="form-label">Весовая категория</label><div class="chips" id="car-wc"></div><div class="small-note" id="car-wc-note"></div></div>
+    <div class="card" id="car-next" style="margin-top:14px;display:none"></div>
+    <div class="hub">
+      <button class="btn" onclick="openTrain()">💪 Прокачка<span id="hub-pts" class="small-note" style="color:#fff;margin:0"></span></button>
+      <button class="btn" onclick="openTactic()">🎯 Тактика</button>
+      <button class="btn secondary" onclick="openEvents()">🥊 Бои<span id="hub-fights" class="small-note" style="margin:0"></span></button>
+      <button class="btn secondary" onclick="openRank()">🏆 Рейтинг</button>
+    </div>
+    <div class="stack"><button class="btn secondary" onclick="careerLogout()">Выйти из аккаунта</button></div>
+  </div>
+</div>
+
+<div id="screen-train" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Прокачка</h1><div class="stripe"></div>
+    <div class="pts-big" style="margin-top:14px"><b id="tr-pts">0</b><span>очков прокачки</span></div>
+    <div class="card" id="tr-camp"></div>
+    <div class="card" id="tr-stats"></div>
+    <p class="hint" style="text-align:center">Цена +1: до 59 — 1 очко, 60–74 — 2, 75–84 — 3, от 85 — 4.<br>Очки дают тренировки (каждые 6 часов) и бои.</p>
+    <div class="stack"><button class="btn secondary" onclick="renderCareer()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-tactic" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Тактика на бой</h1><div class="stripe"></div>
+    <p class="hint" style="text-align:center;margin:12px 0">Настройки сохраняются сразу и действуют во всех твоих боях.</p>
+    <div class="card" id="tac-body"></div>
+    <div class="stack"><button class="btn secondary" onclick="renderCareer()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-events" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Бои</h1><div class="stripe"></div>
+    <div id="ev-body" style="margin-top:14px"></div>
+    <div class="stack"><button class="btn secondary" onclick="evBack()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-fight" class="screen">
+  <div class="wrap">
+    <div class="small-note" id="fv-head" style="text-align:center"></div>
+    <div class="fv-top" id="fv-top"></div>
+    <div class="fv-bars" id="fv-bars"></div>
+    <div id="fv-state" class="small-note" style="text-align:center"></div>
+    <div id="fv-result"></div>
+    <div class="stack" style="margin-top:12px"><button class="btn small secondary" id="fv-skip" onclick="fvSkip()" style="margin:0 auto;display:none">Пропустить до конца</button></div>
+    <div class="feed" id="fv-feed"></div>
+    <div class="stack"><button class="btn secondary" onclick="fvBack()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-rank" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Рейтинг бойцов</h1><div class="stripe"></div>
+    <div class="tabs" id="rk-tabs" style="margin-top:14px"></div>
+    <div class="card" id="rk-body"></div>
+    <div class="stack"><button class="btn secondary" onclick="rkBack()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-dev-weights" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Весовые категории</h1><div class="stripe"></div>
+    <div class="tabs" id="dw-tabs" style="margin-top:14px"></div>
+    <div class="card" id="dw-body"></div>
+    <div class="stack"><button class="btn secondary" onclick="devMenu()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-dev-fighter" class="screen">
+  <div class="wrap">
+    <div class="big-fighter" id="df-big" style="margin-top:6px"></div>
+    <div style="text-align:center"><h1 class="title-sm" id="df-name"></h1><div id="df-belt"></div></div>
+    <p class="subtitle" id="df-sub" style="margin-bottom:8px"></p>
+    <div class="card" id="df-stats"></div>
+    <div class="card" id="df-wc-card" style="display:none"><label class="form-label">Весовая категория</label><div class="chips" id="df-wc"></div></div>
+    <div class="stack" id="df-actions"></div>
+  </div>
+</div>
+
+<div id="screen-dev-events" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Бои · карды</h1><div class="stripe"></div>
+    <div class="card" style="margin-top:14px">
+      <label class="form-label">Новый кард</label>
+      <div class="form-group" style="margin-bottom:10px"><input id="de-name" class="form-input" maxlength="40" placeholder="Название, например: UFL 1"></div>
+      <div class="form-group" style="margin-bottom:10px"><input id="de-start" class="form-input" type="datetime-local"></div>
+      <div id="de-error" class="error-msg"></div>
+      <button class="btn" onclick="devEventCreate()">Создать кард</button>
+    </div>
+    <div id="de-list"></div>
+    <div class="stack"><button class="btn secondary" onclick="devMenu()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-dev-event" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm" id="dv-title"></h1><div class="stripe"></div>
+    <div class="card" style="margin-top:14px">
+      <label class="form-label">Название и время старта</label>
+      <div class="form-group" style="margin-bottom:10px"><input id="dv-name" class="form-input" maxlength="40"></div>
+      <div class="form-group" style="margin-bottom:10px"><input id="dv-start" class="form-input" type="datetime-local"></div>
+      <div class="seg"><button class="btn small" onclick="devEventSave()" style="flex:1">Сохранить</button><button class="btn small secondary" onclick="devEventNow()" style="flex:1">Начать сейчас</button></div>
+      <p class="small-note">Первый бой стартует в назначенное время, каждый следующий — через 15 минут.</p>
+    </div>
+    <div class="card"><label class="form-label">Бои карда</label><div id="dv-fights"></div></div>
+    <div class="card" id="dv-add">
+      <label class="form-label">Добавить бой</label>
+      <div class="form-group" style="margin-bottom:10px"><select id="dv-a" class="form-input"></select></div>
+      <div class="form-group" style="margin-bottom:10px"><select id="dv-b" class="form-input"></select></div>
+      <div class="seg" style="margin-bottom:10px" id="dv-rounds"></div>
+      <div class="seg" style="margin-bottom:10px" id="dv-title-sw"></div>
+      <div id="dv-error" class="error-msg"></div>
+      <button class="btn" onclick="devFightAdd()">Добавить бой</button>
+    </div>
+    <div class="stack"><button class="btn danger secondary" onclick="devEventDelete()">Удалить кард</button><button class="btn secondary" onclick="devEvents()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="screen-dev-bots" class="screen">
+  <div class="wrap">
+    <h1 class="title-sm">Боты-бойцы</h1><div class="stripe"></div>
+    <div class="card" style="margin-top:14px">
+      <label class="form-label">Сколько создать</label><div class="chips" id="db-count" style="margin-bottom:14px"></div>
+      <label class="form-label">Стиль</label><div class="chips" id="db-style" style="margin-bottom:14px"></div>
+      <div id="db-wc-wrap"><label class="form-label">Весовая категория</label><div class="chips" id="db-wc" style="margin-bottom:14px"></div></div>
+      <label class="form-label">Уровень силы (1–10)</label><div class="chips" id="db-level" style="margin-bottom:6px"></div>
+      <p class="small-note">Уровень 3 — как свежесозданный боец игрока. Чем выше, тем сильнее бот.</p>
+    </div>
+    <div class="card"><label class="form-label">Предпросмотр</label><div id="db-prev"></div><button class="btn small secondary" onclick="dbGen()" style="margin-top:10px">🎲 Перемешать</button></div>
+    <div id="db-error" class="error-msg"></div>
+    <div class="stack"><button class="btn" id="db-btn" onclick="dbCreate()">Создать ботов</button><button class="btn secondary" onclick="devMenu()">← Назад</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script>
+/* ===== 2D бойцы: 10 внешностей, SVG с градиентами ===== */
+  const LOOKS = [
+  { skin:"#f0c7a3", hair:"#2b1b12", hs:"short",   beard:"none",    shorts:"#d7191c", trim:"#ffffff", glove:"#1d3a8a", build:1.00, tat:"none",   name:"Классик" },
+  { skin:"#8d5524", hair:"#120d0a", hs:"buzz",    beard:"stubble", shorts:"#1d3a8a", trim:"#ffffff", glove:"#d7191c", build:1.12, tat:"arm",    name:"Танк" },
+  { skin:"#e0ac7e", hair:"#1a120d", hs:"mohawk",  beard:"goatee",  shorts:"#111827", trim:"#d7191c", glove:"#d7191c", build:0.96, tat:"chest",  name:"Панк" },
+  { skin:"#5a3418", hair:"#0a0706", hs:"bald",    beard:"full",    shorts:"#ffffff", trim:"#d7191c", glove:"#111827", build:1.14, tat:"none",   name:"Босс" },
+  { skin:"#c68642", hair:"#0d0a08", hs:"afro",    beard:"none",    shorts:"#d7191c", trim:"#111827", glove:"#ffffff", build:1.02, tat:"arm",    name:"Афро" },
+  { skin:"#f5d7c0", hair:"#7a4a21", hs:"bun",     beard:"full",    shorts:"#0f766e", trim:"#ffffff", glove:"#0f766e", build:0.98, tat:"chest",  name:"Викинг" },
+  { skin:"#d9a066", hair:"#1b1410", hs:"long",    beard:"stubble", shorts:"#7c2d12", trim:"#f59e0b", glove:"#7c2d12", build:1.00, tat:"none",   name:"Самурай" },
+  { skin:"#a86b3c", hair:"#15100c", hs:"curly",   beard:"goatee",  shorts:"#1d3a8a", trim:"#d7191c", glove:"#ffffff", build:1.06, tat:"arm",    name:"Кудрявый" },
+  { skin:"#e8b98f", hair:"#c9a24a", hs:"slick",   beard:"none",    shorts:"#111827", trim:"#ffffff", glove:"#d7191c", build:0.94, tat:"none",   name:"Блондин" },
+  { skin:"#6b3f1d", hair:"#0b0807", hs:"band",    beard:"stubble", shorts:"#d7191c", trim:"#ffffff", glove:"#111827", build:1.08, tat:"chest",  name:"Чемпион" },
+];
+function _shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (k < 0) { r = Math.round(r * (1 + k)); g = Math.round(g * (1 + k)); b = Math.round(b * (1 + k)); }
+  else { r = Math.round(r + (255 - r) * k); g = Math.round(g + (255 - g) * k); b = Math.round(b + (255 - b) * k); }
+  return "#" + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("");
+}
+let _fsvgN = 0;
+function fighterSVG(look, o) {
+  o = o || {};
+  const L0 = LOOKS[(look - 1 + 10) % 10];
+  const id = "f" + (++_fsvgN);
+  const sk = L0.skin, skD = _shade(sk, -0.28), skD2 = _shade(sk, -0.45), skL = _shade(sk, 0.22);
+  const hr = L0.hair, hrL = _shade(hr, 0.25);
+  const w = 54 * L0.build, w2 = w * 0.68, Lx = 120 - w, Rx = 120 + w;
+  const gl = L0.glove, glD = _shade(gl, -0.35), glL = _shade(gl, 0.3);
+  const sh = L0.shorts, shD = _shade(sh, -0.3), tr = L0.trim;
+  const out = _shade(sk, -0.55);
+  const arm = (side) => {
+    const s = side === "L" ? -1 : 1;
+    const sx = 120 + s * (w - 6), elbow = [120 + s * (w + 4), 182], wr = [120 + s * 27, 112];
+    return `
+      <path d="M${sx} 128 Q${elbow[0] + s * 4} 150 ${elbow[0]} ${elbow[1]}" stroke="${out}" stroke-width="26" stroke-linecap="round" fill="none"/>
+      <path d="M${elbow[0]} ${elbow[1]} Q${elbow[0] - s * 6} 145 ${wr[0]} ${wr[1]}" stroke="${out}" stroke-width="21" stroke-linecap="round" fill="none"/>
+      <path d="M${sx} 128 Q${elbow[0] + s * 4} 150 ${elbow[0]} ${elbow[1]}" stroke="url(#${id}arm)" stroke-width="23" stroke-linecap="round" fill="none"/>
+      <path d="M${elbow[0]} ${elbow[1]} Q${elbow[0] - s * 6} 145 ${wr[0]} ${wr[1]}" stroke="url(#${id}arm)" stroke-width="18" stroke-linecap="round" fill="none"/>
+      <ellipse cx="${sx + s * 6}" cy="150" rx="${11 * L0.build}" ry="17" fill="${skL}" opacity=".28" transform="rotate(${s * 8} ${sx + s * 6} 150)"/>
+      <ellipse cx="${sx + s * 3}" cy="124" rx="17" ry="14" fill="url(#${id}arm)" stroke="${out}" stroke-width="1.5"/>
+      ${L0.tat === "arm" && side === "L" ? `<path d="M${sx - 9} 142 q6 -4 12 0 q-6 4 -12 0 M${sx - 8} 150 q7 -4 13 0 M${sx - 7} 158 q8 -4 14 0" stroke="#1e3a8a" stroke-width="2.2" fill="none" opacity=".75" stroke-linecap="round"/>` : ""}
+      <g transform="translate(${wr[0]} ${wr[1] - 12}) rotate(${s * 6})">
+        <rect x="-11" y="12" width="22" height="9" rx="3" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1"/>
+        <rect x="-16" y="-14" width="32" height="30" rx="13" fill="url(#${id}gl)" stroke="${glD}" stroke-width="1.6"/>
+        <path d="M-12 -3 h24 M-12 4 h24" stroke="${glD}" stroke-width="1" opacity=".55"/>
+        <ellipse cx="${-s * 10}" cy="4" rx="5" ry="9" fill="${glL}" opacity=".5"/>
+        <path d="M-9 -12 q9 -5 18 0" stroke="#ffffff" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/>
+      </g>`;
+  };
+  const leg = (side) => {
+    const s = side === "L" ? -1 : 1;
+    const x0 = 120 + s * 22, x1 = 120 + s * 44, ankle = 120 + s * 42;
+    return `
+      <path d="M${x0 - 14} 258 C${x0 - 18} 284 ${ankle - 10} 300 ${ankle - 10} 322 L${ankle + 11} 322 C${ankle + 12} 300 ${x1 + 14} 284 ${x0 + 14} 258 Z" fill="url(#${id}leg)" stroke="${out}" stroke-width="1.6"/>
+      <ellipse cx="${(x0 + x1) / 2}" cy="296" rx="7" ry="15" fill="${skL}" opacity=".2"/>
+      <path d="M${ankle - 14} 322 q-4 12 4 14 h26 q8 -2 6 -10 q-8 -8 -22 -6 Z" fill="${skD}" stroke="${out}" stroke-width="1.4" transform="translate(${s < 0 ? -2 : 2} 0)"/>`;
+  };
+  // ---- волосы ----
+  const hairBack = L0.hs === "long" ? `<path d="M90 44 C84 70 84 102 96 128 L116 100 L124 100 L144 128 C156 102 156 70 150 44 Z" fill="${hr}" stroke="${_shade(hr, -0.4)}" stroke-width="1"/>` :
+    L0.hs === "afro" ? `<ellipse cx="120" cy="38" rx="42" ry="38" fill="${hr}"/><circle cx="92" cy="48" r="14" fill="${hr}"/><circle cx="148" cy="48" r="14" fill="${hr}"/>` : "";
+  const hairFront = {
+    buzz: `<path d="M94 50 C92 24 148 24 146 50 C142 38 98 38 94 50 Z" fill="${hr}" opacity=".9"/>`,
+    short: `<path d="M93 52 C88 20 152 18 147 52 C145 40 135 34 118 34 C104 34 96 40 93 52 Z" fill="${hr}"/><path d="M100 34 C112 28 128 28 140 36" stroke="${hrL}" stroke-width="2" fill="none" opacity=".5"/>`,
+    mohawk: `<path d="M110 40 C108 14 112 2 120 0 C128 2 132 14 130 40 Z" fill="${hr}"/><path d="M94 50 C94 38 102 36 110 40 L110 36 C100 32 94 38 94 50Z M146 50 C146 38 138 36 130 40 L130 36 C140 32 146 38 146 50Z" fill="${hr}" opacity=".8"/>`,
+    bald: `<ellipse cx="112" cy="32" rx="9" ry="4" fill="#fff" opacity=".28"/>`,
+    afro: `<path d="M94 52 C96 36 144 36 146 52 C140 44 100 44 94 52Z" fill="${hr}"/>`,
+    bun: `<circle cx="120" cy="14" r="11" fill="${hr}" stroke="${_shade(hr, -0.4)}" stroke-width="1"/><path d="M93 52 C88 20 152 18 147 52 C144 38 98 38 93 52Z" fill="${hr}"/>`,
+    long: `<path d="M92 52 C86 18 154 16 148 52 C146 40 136 32 120 32 C104 32 94 40 92 52Z" fill="${hr}"/>`,
+    curly: `<g fill="${hr}"><circle cx="100" cy="36" r="9"/><circle cx="112" cy="29" r="9"/><circle cx="126" cy="29" r="9"/><circle cx="139" cy="36" r="9"/><circle cx="94" cy="46" r="7"/><circle cx="146" cy="46" r="7"/><circle cx="120" cy="34" r="9"/></g>`,
+    slick: `<path d="M93 54 C86 18 156 10 148 54 C146 36 126 24 106 30 C98 34 94 42 93 54Z" fill="${hr}"/><path d="M104 28 C120 20 138 26 144 40" stroke="${hrL}" stroke-width="2.4" fill="none" opacity=".6"/>`,
+    band: `<path d="M94 50 C92 24 148 24 146 50 C142 38 98 38 94 50 Z" fill="${hr}"/><path d="M92 40 C108 34 132 34 148 40 L148 48 C132 42 108 42 92 48 Z" fill="#d7191c" stroke="#8b1010" stroke-width="1"/>`,
+  }[L0.hs];
+  const beard = {
+    none: "",
+    stubble: `<path d="M96 62 C98 84 108 92 120 92 C132 92 142 84 144 62 C136 76 104 76 96 62Z" fill="${hr}" opacity=".32"/>`,
+    goatee: `<path d="M110 80 C112 92 128 92 130 80 C126 84 114 84 110 80Z" fill="${hr}"/><path d="M96 62 C98 84 108 92 120 92 C132 92 142 84 144 62 C136 76 104 76 96 62Z" fill="${hr}" opacity=".18"/>`,
+    full: `<path d="M94 58 C94 86 106 98 120 98 C134 98 146 86 146 58 C140 72 134 74 120 74 C106 74 100 72 94 58Z" fill="${hr}"/><path d="M108 79 q12 5 24 0" stroke="${skD2}" stroke-width="2" fill="none"/>`,
+  }[L0.beard];
+  const tatChest = L0.tat === "chest" ? `<path d="M${Lx + 16} 140 q10 -8 20 2 M${Lx + 18} 148 q9 -6 17 2" stroke="#1e3a8a" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/><path d="M${Rx - 36} 142 l6 -9 l6 9 l-6 3z" fill="#1e3a8a" opacity=".7"/>` : "";
+  const abs = [160, 175, 190].map(y => `<rect x="${120 - 15}" y="${y}" width="13" height="12" rx="5" fill="${skD}" opacity=".35"/><rect x="${120 + 2}" y="${y}" width="13" height="12" rx="5" fill="${skD}" opacity=".35"/><rect x="${120 - 13}" y="${y + 1}" width="9" height="4" rx="2" fill="${skL}" opacity=".35"/><rect x="${120 + 4}" y="${y + 1}" width="9" height="4" rx="2" fill="${skL}" opacity=".35"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 345" class="${o.cls || ""}" style="${o.style || ""}" role="img" aria-label="${L0.name}">
+  <defs>
+    <linearGradient id="${id}t" x1="0" x2="1"><stop offset="0" stop-color="${skD}"/><stop offset=".35" stop-color="${sk}"/><stop offset=".65" stop-color="${sk}"/><stop offset="1" stop-color="${skD}"/></linearGradient>
+    <linearGradient id="${id}arm" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${skL}"/><stop offset=".5" stop-color="${sk}"/><stop offset="1" stop-color="${skD}"/></linearGradient>
+    <linearGradient id="${id}leg" x1="0" x2="1"><stop offset="0" stop-color="${skD}"/><stop offset=".45" stop-color="${sk}"/><stop offset="1" stop-color="${skD}"/></linearGradient>
+    <radialGradient id="${id}h" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="${skL}"/><stop offset=".6" stop-color="${sk}"/><stop offset="1" stop-color="${skD}"/></radialGradient>
+    <linearGradient id="${id}gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${glL}"/><stop offset=".55" stop-color="${gl}"/><stop offset="1" stop-color="${glD}"/></linearGradient>
+    <linearGradient id="${id}sh" x1="0" x2="1"><stop offset="0" stop-color="${shD}"/><stop offset=".5" stop-color="${sh}"/><stop offset="1" stop-color="${shD}"/></linearGradient>
+  </defs>
+  <ellipse cx="120" cy="337" rx="82" ry="7" fill="#0b2a6f" opacity=".16"/>
+  ${hairBack}
+  ${leg("L")}${leg("R")}
+  <path d="M${Lx} 122 C${Lx - 2} 108 104 104 108 104 L132 104 C136 104 ${Rx + 2} 108 ${Rx} 122 C${Rx + 3} 150 ${Rx - 8} 176 ${120 + w2} 204 L${120 - w2} 204 C${Lx + 8} 176 ${Lx - 3} 150 ${Lx} 122 Z" fill="url(#${id}t)" stroke="${out}" stroke-width="1.8"/>
+  <path d="M108 106 C112 120 128 120 132 106" stroke="${skD2}" stroke-width="1.4" fill="none" opacity=".6"/>
+  <path d="M${120 - 3} 124 L${120 - 3} 204 M${120 + 3} 124 L${120 + 3} 204" stroke="${skD}" stroke-width="1" opacity=".18"/>
+  <path d="M120 128 L120 200" stroke="${skD}" stroke-width="1.6" opacity=".4"/>
+  <path d="M${Lx + 10} 138 Q${Lx + 34} 164 118 150 M${Rx - 10} 138 Q${Rx - 34} 164 122 150" stroke="${skD2}" stroke-width="2" fill="none" opacity=".55"/>
+  <ellipse cx="${120 - 25}" cy="136" rx="20" ry="11" fill="${skL}" opacity=".3"/><ellipse cx="${120 + 25}" cy="136" rx="20" ry="11" fill="${skL}" opacity=".3"/>
+  ${abs}
+  <path d="M${Lx + 8} 170 q12 18 8 34 M${Rx - 8} 170 q-12 18 -8 34" stroke="${skD}" stroke-width="2" fill="none" opacity=".3"/>
+  <circle cx="${120 - 22}" cy="152" r="2.2" fill="${skD2}" opacity=".7"/><circle cx="${120 + 22}" cy="152" r="2.2" fill="${skD2}" opacity=".7"/>
+  ${tatChest}
+  <path d="M${120 - w2 - 4} 196 L${120 + w2 + 4} 196 L${120 + w2 + 16} 270 L126 264 L120 240 L114 264 L${120 - w2 - 16} 270 Z" fill="url(#${id}sh)" stroke="${shD}" stroke-width="1.6"/>
+  <rect x="${120 - w2 - 4}" y="194" width="${(w2 + 4) * 2}" height="12" rx="3" fill="${tr}" stroke="${shD}" stroke-width="1.2"/>
+  <path d="M${120 - w2 - 9} 214 L${120 - w2 - 14} 264 M${120 + w2 + 9} 214 L${120 + w2 + 14} 264" stroke="${tr}" stroke-width="4" opacity=".9"/>
+  <circle cx="120" cy="222" r="7" fill="${tr}" opacity=".95"/><path d="M116 222 h8 M120 218 v8" stroke="${sh}" stroke-width="2"/>
+  <path d="M${120 - w2 - 12} 230 Q${120 - w2 + 6} 250 112 262" stroke="#fff" stroke-width="2" fill="none" opacity=".18"/>
+  <rect x="106" y="80" width="28" height="30" rx="9" fill="url(#${id}t)" stroke="${out}" stroke-width="1.5"/>
+  <ellipse cx="92" cy="58" rx="6" ry="9" fill="${sk}" stroke="${out}" stroke-width="1.4"/><ellipse cx="148" cy="58" rx="6" ry="9" fill="${sk}" stroke="${out}" stroke-width="1.4"/>
+  <path d="M93 50 C93 24 147 24 147 50 C147 70 138 90 120 93 C102 90 93 70 93 50 Z" fill="url(#${id}h)" stroke="${out}" stroke-width="1.8"/>
+  ${beard}
+  <path d="M100 51 q8 -7 17 -3 M123 48 q9 -4 17 3" stroke="${hr}" stroke-width="3.6" fill="none" stroke-linecap="round" transform="rotate(0 120 50)"/>
+  <ellipse cx="108" cy="56" rx="6" ry="3.6" fill="#fff"/><ellipse cx="132" cy="56" rx="6" ry="3.6" fill="#fff"/>
+  <circle cx="109" cy="56" r="2.8" fill="#2a1a0d"/><circle cx="131" cy="56" r="2.8" fill="#2a1a0d"/><circle cx="110" cy="55" r=".9" fill="#fff"/><circle cx="132" cy="55" r=".9" fill="#fff"/>
+  <path d="M101 52.5 q7 -3 14 0 M125 52.5 q7 -3 14 0" stroke="${skD2}" stroke-width="1.3" fill="none"/>
+  <path d="M120 58 q-3 9 -4 12 q4 3 8 0" stroke="${skD2}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M110 78 q10 5 20 0" stroke="${L0.beard === "full" ? "#fff" : _shade(sk, -0.6)}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${L0.beard === "full" ? ".5" : "1"}"/>
+  <path d="M96 66 C98 80 106 88 120 90" stroke="${skD2}" stroke-width="1.2" fill="none" opacity=".35"/>
+  ${hairFront}
+  ${arm("L")}${arm("R")}
+</svg>`;
+}
+
+/* ===== настройки сервера ===== */
+const SUPABASE_URL = "https://bntpwhpclglwmlqfhdtn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_N2IK5lKWgHlTJqyOqQt84g_6g1mGxKJ";
+const sb = (SUPABASE_URL.startsWith("http")) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let DEV_CODE = "";
+const state = { promo: null, fighter: null };
+
+const COUNTRIES = [["США","🇺🇸"],["Россия","🇷🇺"],["Бразилия","🇧🇷"],["Великобритания","🇬🇧"],["Ирландия","🇮🇪"],["Канада","🇨🇦"],["Мексика","🇲🇽"],["Франция","🇫🇷"],["Германия","🇩🇪"],["Италия","🇮🇹"],["Испания","🇪🇸"],["Польша","🇵🇱"],["Нидерланды","🇳🇱"],["Швеция","🇸🇪"],["Австралия","🇦🇺"],["Япония","🇯🇵"],["Китай","🇨🇳"],["Южная Корея","🇰🇷"],["Нигерия","🇳🇬"],["Украина","🇺🇦"]];
+const FIGHTER_COUNTRIES = COUNTRIES.concat([["Армения","🇦🇲"],["Грузия","🇬🇪"],["Дагестан","🏔️"]]);
+const flagOf = n => { const c = FIGHTER_COUNTRIES.find(x => x[0] === n); return c ? c[1] : ""; };
+const SPORTS = { mma:"ММА", boxing:"Бокс", wrestling:"Вольная борьба", grappling:"Грепплинг" };
+const STYLES = { mma:"ММА", boxing:"Бокс", wrestling:"Борьба", muaythai:"Тайский бокс", kickboxing:"Кикбоксинг" };
+const PALETTE = ["#d7191c","#a50f12","#f97316","#f59e0b","#facc15","#16a34a","#0f766e","#0ea5e9","#1d4ed8","#0b2a6f","#7c3aed","#db2777","#6b7280","#111827","#ffffff"];
+const SHAPES = { circle:"Круг", square:"Квадрат", round:"Скруглённый", triangle:"Треугольник", diamond:"Ромб", hex:"Шестиугольник", shield:"Щит", star:"Звезда" };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const $ = id => document.getElementById(id);
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active"); window.scrollTo({ top: 0 });
+}
+function toast(msg, ok) { const t = $("toast"); t.textContent = msg; t.classList.toggle("success", !!ok); t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600); }
+function showError(id, m) { const e = $(id); e.textContent = m; e.style.display = "block"; }
+function hideError(id) { $(id).style.display = "none"; }
+function needSb() { if (!sb) { toast("Не указаны данные Supabase в начале кода"); return true; } return false; }
+
+/* ---------- логотип ---------- */
+function logoSVG(l, size) {
+  l = Object.assign({ text: "", text_color: "#ffffff", bg_color: "#d7191c", shape: "circle" }, l || {});
+  const bg = l.bg_color, tc = l.text_color, stroke = "#0b2a6f";
+  const shapes = {
+    circle: `<circle cx="50" cy="50" r="46" fill="${bg}" stroke="${stroke}" stroke-width="3"/>`,
+    square: `<rect x="6" y="6" width="88" height="88" fill="${bg}" stroke="${stroke}" stroke-width="3"/>`,
+    round: `<rect x="6" y="6" width="88" height="88" rx="22" fill="${bg}" stroke="${stroke}" stroke-width="3"/>`,
+    triangle: `<polygon points="50,6 95,92 5,92" fill="${bg}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>`,
+    diamond: `<polygon points="50,4 96,50 50,96 4,50" fill="${bg}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>`,
+    hex: `<polygon points="50,4 91,27 91,73 50,96 9,73 9,27" fill="${bg}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>`,
+    shield: `<path d="M12 8 H88 V50 C88 76 68 90 50 97 C32 90 12 76 12 50 Z" fill="${bg}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>`,
+    star: `<polygon points="50,4 62,36 96,38 69,59 79,93 50,73 21,93 31,59 4,38 38,36" fill="${bg}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>`,
+  };
+  const t = String(l.text || "").slice(0, 10);
+  const maxW = l.shape === "triangle" ? 50 : l.shape === "star" ? 44 : 74;
+  const fs = Math.max(9, Math.min(34, maxW / Math.max(1, t.length) * 1.7));
+  const ty = l.shape === "triangle" ? 72 : l.shape === "star" ? 58 : 50;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" style="flex:none">${shapes[l.shape] || shapes.circle}<text x="50" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="${fs}" fill="${tc}" letter-spacing="-.5">${esc(t)}</text></svg>`;
+}
+function promoHeadHtml(p, size) {
+  if (!p) return "";
+  return `${logoSVG(p.logo, size)}<div><div class="title-sm" style="margin:0;text-align:left">${esc(p.name)}</div><div class="hint" style="margin:0">${esc(SPORTS[p.sport] || "")} · ${esc(flagOf(p.country))} ${esc(p.country)}</div></div>`;
+}
+
+/* ---------- старт и меню ---------- */
+async function loadPromo() {
+  if (!sb) return null;
+  const { data } = await sb.rpc("promotion_get");
+  state.promo = data || null; return state.promo;
+}
+async function initStart() {
+  showScreen("screen-start");
+  if (!sb) { $("start-sub").textContent = "Нужно вставить данные Supabase"; return; }
+  const p = await loadPromo();
+  if (p) { $("start-logo").innerHTML = logoSVG(p.logo, 110); $("start-logo").style.marginBottom = "14px"; $("start-sub").textContent = p.name; }
+}
+async function startGame() { if (sb) await loadPromo(); renderMain(); showScreen("screen-main"); }
+function renderMain() { $("main-promo").innerHTML = state.promo ? promoHeadHtml(state.promo, 64) : `<div class="hint">Промоушн ещё не создан</div>`; }
+
+/* ---------- аккаунт разработчика ---------- */
+function openDevLogin() { if (needSb()) return; $("dev-code").value = ""; hideError("devcode-error"); showScreen("screen-devcode"); }
+async function devLogin() {
+  const v = $("dev-code").value.trim(); hideError("devcode-error");
+  const { data, error } = await sb.rpc("dev_login", { p_code: v });
+  if (error || data !== "full") return showError("devcode-error", "Неверный пароль" + (error ? " (" + error.message + ")" : ""));
+  DEV_CODE = v; await loadPromo();
+  if (!state.promo) openPromoForm(false); else devMenu();
+}
+function devLogout() { DEV_CODE = ""; toast("Вы вышли", true); renderMain(); showScreen("screen-main"); }
+async function devMenu() {
+  await loadPromo(); const p = state.promo;
+  $("dev-promo").innerHTML = promoHeadHtml(p, 72);
+  $("dev-promo-info").innerHTML = `
+    <div class="row"><span>Весовые категории</span><b>${p.weight_classes ? "Лёгкий / Средний / Тяжёлый" : "Нет"}</b></div>
+    <div class="row"><span>Вид спорта</span><b>${esc(SPORTS[p.sport])}</b></div>
+    <div class="row"><span>Страна</span><b>${esc(flagOf(p.country))} ${esc(p.country)}</b></div>
+    <div class="row"><span>Цвета</span><span style="display:flex;gap:6px"><i class="sw" style="background:${esc(p.colors.primary)};width:24px;height:24px"></i><i class="sw" style="background:${esc(p.colors.secondary)};width:24px;height:24px"></i></span></div>`;
+  showScreen("screen-dev");
+}
+async function devFighters() {
+  showScreen("screen-dev-fighters"); const el = $("dev-fighters-list"); el.innerHTML = `<div class="loading">Загрузка</div>`;
+  const { data, error } = await sb.rpc("dev_fighters", { p_code: DEV_CODE });
+  if (error) { el.innerHTML = `<div class="error-msg" style="display:block">${esc(error.message)}</div>`; return; }
+  el.innerHTML = (data && data.length) ? data.map(f => `<div class="row"><span>${esc(flagOf(f.country))} <b>${esc(f.first_name)} ${esc(f.last_name)}</b></span><span class="hint" style="margin:0">${esc(STYLES[f.style])}</span></div>`).join("") : `<div class="hint" style="text-align:center">Бойцов пока нет</div>`;
+}
+
+/* ---------- форма промоушна ---------- */
+const pf = { name: "", logo: { text: "", text_color: "#ffffff", bg_color: "#d7191c", shape: "circle" }, weight: false, c1: "#d7191c", c2: "#0b2a6f", sport: "mma", country: "США" };
+function pfSet(k, v) { pf[k] = v; }
+function pfLogo(k, v) { pf.logo[k] = v; $("pf-logo-prev").innerHTML = logoSVG(pf.logo, 130); }
+function swatchesHtml(sel, fn) { return PALETTE.map(c => `<i class="sw ${sel === c ? "active" : ""}" style="background:${c}" onclick="${fn}('${c}')"></i>`).join(""); }
+function pfRender() {
+  $("pf-name").value = pf.name; $("pf-ltext").value = pf.logo.text;
+  $("pf-logo-prev").innerHTML = logoSVG(pf.logo, 130);
+  $("pf-shapes").innerHTML = Object.entries(SHAPES).map(([k, n]) => `<span class="chip ${pf.logo.shape === k ? "active" : ""}" onclick="pfShape('${k}')">${n}</span>`).join("");
+  $("pf-lbg").innerHTML = swatchesHtml(pf.logo.bg_color, "pfBg");
+  $("pf-ltc").innerHTML = swatchesHtml(pf.logo.text_color, "pfTc");
+  $("pf-weight").innerHTML = [[true, "Да"], [false, "Нет"]].map(([v, n]) => `<span class="chip ${pf.weight === v ? "active" : ""}" onclick="pfWeight(${v})">${n}</span>`).join("");
+  $("pf-c1").innerHTML = swatchesHtml(pf.c1, "pfC1"); $("pf-c2").innerHTML = swatchesHtml(pf.c2, "pfC2");
+  $("pf-sport").innerHTML = Object.entries(SPORTS).map(([k, n]) => `<span class="chip ${pf.sport === k ? "active" : ""}" onclick="pfSport('${k}')">${n}</span>`).join("");
+  $("pf-country").innerHTML = COUNTRIES.map(([n, f]) => `<span class="chip ${pf.country === n ? "active" : ""}" onclick="pfCountry('${n}')">${f} ${n}</span>`).join("");
+}
+const pfShape = k => { pf.logo.shape = k; pfRender(); }, pfBg = c => { pf.logo.bg_color = c; pfRender(); }, pfTc = c => { pf.logo.text_color = c; pfRender(); };
+const pfWeight = v => { pf.weight = v; pfRender(); }, pfC1 = c => { pf.c1 = c; pfRender(); }, pfC2 = c => { pf.c2 = c; pfRender(); };
+const pfSport = k => { pf.sport = k; pfRender(); }, pfCountry = n => { pf.country = n; pfRender(); };
+function openPromoForm(edit) {
+  hideError("promo-error");
+  if (edit && state.promo) {
+    const p = state.promo;
+    Object.assign(pf, { name: p.name, logo: Object.assign({ text: "", text_color: "#ffffff", bg_color: "#d7191c", shape: "circle" }, p.logo), weight: !!p.weight_classes, c1: p.colors.primary || "#d7191c", c2: p.colors.secondary || "#0b2a6f", sport: p.sport, country: p.country });
+  }
+  $("promo-title").textContent = edit ? "Изменить промоушн" : "Создание промоушна";
+  $("promo-back").style.display = edit ? "" : "none";
+  pfRender(); showScreen("screen-promo");
+}
+async function promoSave() {
+  hideError("promo-error");
+  if (pf.name.trim().length < 2) return showError("promo-error", "Введи название (минимум 2 символа)");
+  if (!pf.logo.text.trim()) return showError("promo-error", "Введи надпись для логотипа");
+  const btn = $("promo-save"); btn.disabled = true;
+  const { error } = await sb.rpc("promotion_save", { p_code: DEV_CODE, p_name: pf.name, p_logo: pf.logo, p_weight: pf.weight, p_colors: { primary: pf.c1, secondary: pf.c2 }, p_sport: pf.sport, p_country: pf.country });
+  btn.disabled = false;
+  if (error) return showError("promo-error", error.message);
+  toast("Промоушн сохранён", true); devMenu();
+}
+
+/* ---------- карьера ---------- */
+let TOKEN = ""; try { TOKEN = localStorage.getItem("ufc_token") || ""; } catch (e) {}
+function setToken(t) { TOKEN = t || ""; try { if (t) localStorage.setItem("ufc_token", t); else localStorage.removeItem("ufc_token"); } catch (e) {} }
+async function openCareer() {
+  if (needSb()) return;
+  await loadPromo();
+  if (!state.promo) return toast("Промоушн ещё не создан разработчиком");
+  if (TOKEN) {
+    const { data } = await sb.rpc("account_me", { p_token: TOKEN });
+    if (data) { state.fighter = data.fighter || null; return state.fighter ? renderCareer() : openFighterCreate(); }
+    setToken("");
+  }
+  let nick = ""; try { nick = localStorage.getItem("ufc_nick") || ""; } catch (e) {}
+  $("auth-nick").value = nick; $("auth-pass").value = ""; hideError("auth-error"); showScreen("screen-auth");
+}
+async function authGo() {
+  hideError("auth-error");
+  const nick = $("auth-nick").value.trim(), pass = $("auth-pass").value;
+  if (nick.length < 2) return showError("auth-error", "Ник минимум 2 символа");
+  if (pass.length < 6) return showError("auth-error", "Пароль минимум 6 символов");
+  const btn = $("auth-btn"); btn.disabled = true;
+  const { data, error } = await sb.rpc("account_enter", { p_nick: nick, p_pass: pass });
+  btn.disabled = false;
+  if (error) return showError("auth-error", error.message);
+  setToken(data.token); try { localStorage.setItem("ufc_nick", data.nickname); } catch (e) {}
+  state.fighter = data.fighter || null;
+  if (state.fighter) renderCareer(); else openFighterCreate();
+}
+async function careerLogout() { if (TOKEN) await sb.rpc("account_logout", { p_token: TOKEN }); setToken(""); state.fighter = null; toast("Вы вышли", true); renderMain(); showScreen("screen-main"); }
+/* ---------- создание бойца ---------- */
+const fc = { look: 1, country: "Россия", style: "mma" };
+function fcRender() {
+  $("fc-big").innerHTML = fighterSVG(fc.look);
+  $("fc-looks").innerHTML = LOOKS.map((l, i) => `<div class="look ${fc.look === i + 1 ? "active" : ""}" onclick="fcLook(${i + 1})">${fighterSVG(i + 1)}</div>`).join("");
+  $("fc-country").innerHTML = FIGHTER_COUNTRIES.map(([n, f]) => `<span class="chip ${fc.country === n ? "active" : ""}" onclick="fcCountry('${n}')">${f} ${n}</span>`).join("");
+  $("fc-style").innerHTML = Object.entries(STYLES).map(([k, n]) => `<span class="chip ${fc.style === k ? "active" : ""}" onclick="fcStyle('${k}')">${n}</span>`).join("");
+}
+const fcLook = i => { fc.look = i; fcRender(); }, fcCountry = n => { fc.country = n; fcRender(); }, fcStyle = k => { fc.style = k; fcRender(); };
+function openFighterCreate() { hideError("fc-error"); fcRender(); showScreen("screen-fighter-create"); }
+async function fighterCreate() {
+  hideError("fc-error");
+  const first = $("fc-first").value.trim(), last = $("fc-last").value.trim();
+  if (first.length < 2 || last.length < 2) return showError("fc-error", "Введи имя и фамилию (минимум 2 символа)");
+  const btn = $("fc-btn"); btn.disabled = true;
+  const { data, error } = await sb.rpc("fighter_create", { p_token: TOKEN, p_first: first, p_last: last, p_country: fc.country, p_style: fc.style, p_look: fc.look });
+  btn.disabled = false;
+  if (error) return showError("fc-error", error.message);
+  state.fighter = data; toast("Боец создан", true); renderCareer();
+}
+
+/* ===================== ЭТАП 2: прокачка, тактика, бои, рейтинг, разработчик ===================== */
+const STAT_DEFS = [["power","Сила удара"],["speed","Скорость"],["striking","Техника ударов"],["defense","Защита"],["chin","Подбородок"],["cardio","Выносливость"],["wrestling","Борьба"],["td_def","Защита от тейкдаунов"],["ground","Работа в партере"],["submission","Болевые и удушающие"]];
+const WCS = { light: "Лёгкий", middle: "Средний", heavy: "Тяжёлый" };
+const TAC_DEFS = [
+  { k: "strategy", n: "Стратегия", h: "Где ты хочешь вести бой", o: [["striking", "Стойка"], ["wrestling", "Борьба"], ["ground", "Партер"], ["balance", "Баланс"]] },
+  { k: "aggression", n: "Агрессия", h: "Выше агрессия: больше атак, но слабее защита", o: [["careful", "Осторожно"], ["normal", "Обычная"], ["aggressive", "Агрессивно"], ["allin", "Ва-банк"]] },
+  { k: "pace", n: "Темп", h: "Высокий темп быстрее тратит выносливость", o: [["low", "Низкий"], ["normal", "Средний"], ["high", "Высокий"]] },
+  { k: "defense", n: "Защита", h: "Блок гасит урон, уклоны снижают попадания, контратака отвечает на промахи", o: [["block", "Блок"], ["evade", "Уклоны"], ["counter", "Контратака"]] },
+  { k: "target", n: "Цель ударов", h: "Голова — нокауты, корпус — выносливость соперника, ноги — его скорость", o: [["mixed", "Смешанно"], ["head", "Голова"], ["body", "Корпус"], ["legs", "Ноги"]] },
+  { k: "takedowns", n: "Тейкдауны", h: "Как часто идти в ноги", o: [["never", "Никогда"], ["sometimes", "Иногда"], ["often", "Часто"]] },
+  { k: "ground", n: "В партере", h: "Что делать, когда ты сверху", o: [["control", "Контроль"], ["gnp", "Удары"], ["sub", "Сабмишены"]] },
+  { k: "finish", n: "Добивание", h: "Добивать раненого соперника или не рисковать", o: [["careful", "Осторожно"], ["go", "Добивать"]] },
+];
+const RD = 80;                         // секунд реального времени на один раунд при просмотре
+const FIGHT_GAP = 15 * 60000;          // интервал между боями карда
+const myFighterId = () => state.fighter ? state.fighter.id : null;
+const fightStart = (e, f) => new Date(e.start_at).getTime() + f.ord * FIGHT_GAP;
+const fmtDT = ts => new Date(ts).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmtLeft = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d > 0 ? `${d} д ${h} ч` : h > 0 ? `${h} ч ${m} мин` : m > 0 ? `${m} мин ${s % 60} с` : `${s} с`; };
+const fmtSec = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const avgStat = f => { const v = STAT_DEFS.map(([k]) => Number((f.stats || {})[k] || 0)); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length) : 0; };
+function watchedSet() { try { return new Set(JSON.parse(localStorage.getItem("ufc_watched") || "[]")); } catch (e) { return new Set(); } }
+function markWatched(id) { try { const s = watchedSet(); s.add(id); localStorage.setItem("ufc_watched", JSON.stringify([...s].slice(-300))); } catch (e) {} }
+const miniArt = (look, extra) => `<div class="mini-art" ${extra || ""}>${fighterSVG(look)}</div>`;
+const belt = c => c ? `<span class="badge-belt">🏆 Чемпион</span>` : "";
+const recStr = f => `${f.w ?? f.wins ?? 0}-${f.l ?? f.losses ?? 0}-${f.d ?? f.draws ?? 0}`;
+const wcName = k => k ? (WCS[k] || k) : "";
+
+/* ---------- движок: пинок Edge Function ---------- */
+let _poke = 0, _pokeWarned = false;
+async function pokeEngine(evs) {
+  const now = Date.now();
+  const due = (evs || state.events || []).some(e => e.fights.some(f => f.status !== "done" && fightStart(e, f) <= now));
+  if (!due || now - _poke < 8000) return false;
+  _poke = now;
+  try {
+    const r = await sb.functions.invoke("simulate-fight", { body: {} });
+    if (r.error && !_pokeWarned) { _pokeWarned = true; toast("Функция simulate-fight не отвечает: проверь деплой и «Verify JWT»"); }
+    return !r.error;
+  } catch (e) { return false; }
+}
+async function loadEvents() {
+  const { data } = await sb.rpc("events_public");
+  state.events = data || []; return state.events;
+}
+async function refreshMe() {
+  if (!TOKEN) return;
+  const { data } = await sb.rpc("account_me", { p_token: TOKEN });
+  if (data && data.fighter) state.fighter = data.fighter;
+}
+
+/* ---------- карьера: главный экран ---------- */
+function renderCareer() {
+  const f = state.fighter, p = state.promo, uses = p && p.weight_classes;
+  $("car-promo").innerHTML = promoHeadHtml(p, 48);
+  $("car-big").innerHTML = fighterSVG(f.look);
+  $("car-name").textContent = f.first_name + " " + f.last_name;
+  $("car-belt").innerHTML = belt(f.champ);
+  $("car-sub").textContent = flagOf(f.country) + " " + f.country + " · " + STYLES[f.style] + (uses && f.weight_class ? " · " + WCS[f.weight_class] : "");
+  $("car-rec").innerHTML = `<div><b>${f.wins}</b><span>Победы</span></div><div><b>${f.losses}</b><span>Поражения</span></div><div><b>${f.draws}</b><span>Ничьи</span></div>`;
+  $("car-wc-card").style.display = uses ? "" : "none";
+  if (uses) {
+    $("car-wc").innerHTML = Object.entries(WCS).map(([k, n]) => `<span class="chip ${f.weight_class === k ? "active" : ""}" onclick="changeClass('${k}')">${n}</span>`).join("");
+    $("car-wc-note").textContent = "Сменить категорию можно, пока не назначен бой. Титул при смене сбрасывается.";
+  }
+  $("hub-pts").textContent = f.pts > 0 || f.train_ready > 0 ? `очков: ${f.pts}${f.train_ready > 0 ? " · тренировка готова" : ""}` : "";
+  $("car-next").style.display = "none";
+  showScreen("screen-career");
+  loadNextFight();
+}
+async function changeClass(k) {
+  if (state.fighter.weight_class === k) return;
+  if (state.fighter.champ && !confirm("Ты чемпион: при смене категории титул будет потерян. Продолжить?")) return;
+  const { data, error } = await sb.rpc("fighter_set_class", { p_token: TOKEN, p_wc: k });
+  if (error) return toast(error.message);
+  state.fighter = data; toast("Категория изменена", true); renderCareer();
+}
+async function loadNextFight() {
+  const evs = await loadEvents(); pokeEngine(evs);
+  const id = myFighterId(); let best = null;
+  for (const e of evs) for (const f of e.fights) if (f.status !== "done" && (f.a.id === id || f.b.id === id)) { const s = fightStart(e, f); if (!best || s < best.s) best = { e, f, s }; }
+  const el = $("car-next");
+  if (!best || !$("screen-career").classList.contains("active")) { el.style.display = "none"; return; }
+  const o = best.f.a.id === id ? best.f.b : best.f.a, left = best.s - Date.now();
+  el.style.display = "";
+  el.onclick = () => openFight(best.f.id); el.style.cursor = "pointer";
+    el.innerHTML = `<label class="form-label">Ближайший бой ${best.f.title ? "· титульный 🏆" : ""}</label><div style="font-weight:800">${flagOf(o.country)} ${esc(o.name)} <span class="hint">(${recStr(o)})</span></div><div class="small-note">${esc(best.e.name)} · ${fmtDT(best.s)} · ${left > 0 ? "через " + fmtLeft(left) : "идёт сейчас"}</div>`;
+}
+
+/* ---------- прокачка ---------- */
+function openTrain() { renderTrain(); showScreen("screen-train"); }
+function renderTrain() {
+  const f = state.fighter;
+  $("tr-pts").textContent = f.pts;
+  const ready = f.train_ready;
+  const nextAt = new Date(f.train_at).getTime() + 6 * 3600000 * (ready + 1);
+  $("tr-camp").innerHTML = `<label class="form-label">Тренировочный лагерь</label>` + (ready > 0
+    ? `<button class="btn" onclick="trainClaim()">Забрать +${ready} ${ready === 1 ? "очко" : ready < 5 ? "очка" : "очков"}</button>`
+    : `<div class="hint" style="margin:0">Следующее очко через ${fmtLeft(nextAt - Date.now())}</div>`) + `<p class="small-note">Каждые 6 часов даётся +1 очко, копится до 5.</p>`;
+  const avg = avgStat(f).toFixed(1);
+  $("tr-stats").innerHTML = `<div class="row"><span><b>Среднее по характеристикам</b></span><b style="color:var(--red)">${avg}</b></div>` + STAT_DEFS.map(([k, n]) => {
+    const v = Number((f.stats || {})[k] || 0), c = v < 60 ? 1 : v < 75 ? 2 : v < 85 ? 3 : 4, can = f.pts >= c && v < 99;
+    return `<div class="stat-row"><span>${n}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b><button class="plus" ${can ? "" : "disabled"} onclick="spendStat('${k}')">+1 · ${v >= 99 ? "max" : c}</button></div>`;
+  }).join("");
+}
+async function spendStat(k) {
+  const { data, error } = await sb.rpc("fighter_spend", { p_token: TOKEN, p_stat: k });
+  if (error) return toast(error.message);
+  state.fighter = data; renderTrain();
+}
+async function trainClaim() {
+  const { data, error } = await sb.rpc("fighter_train_claim", { p_token: TOKEN });
+  if (error) return toast(error.message);
+  state.fighter = data; toast("Очки получены", true); renderTrain();
+}
+
+/* ---------- тактика ---------- */
+function openTactic() { renderTactic(); showScreen("screen-tactic"); }
+function renderTactic() {
+  const t = state.fighter.tactic || {};
+  $("tac-body").innerHTML = TAC_DEFS.map(d => `<div class="tac-group"><label class="form-label">${d.n}</label><div class="chips">${d.o.map(([v, n]) => `<span class="chip ${t[d.k] === v ? "active" : ""}" onclick="setTac('${d.k}','${v}')">${n}</span>`).join("")}</div><div class="small-note">${d.h}</div></div>`).join("");
+}
+async function setTac(k, v) {
+  const old = Object.assign({}, state.fighter.tactic || {});
+  state.fighter.tactic = Object.assign({}, old, { [k]: v }); renderTactic();
+  const { data, error } = await sb.rpc("fighter_set_tactic", { p_token: TOKEN, p_tactic: { [k]: v } });
+  if (error) { state.fighter.tactic = old; renderTactic(); return toast(error.message); }
+  state.fighter = data;
+}
+
+/* ---------- бои ---------- */
+let evFrom = "career";
+function openEvents() { evFrom = "career"; showScreen("screen-events"); $("ev-body").innerHTML = `<div class="loading">Загрузка</div>`; renderEvents(true); }
+function evBack() { renderCareer(); }
+function fightDurMs(f) { const r = f.result; if (r && r.round) { const t = (r.time || "0:00").split(":"); const sec = Number(t[0]) * 60 + Number(t[1] || 0); return ((r.round - 1) * RD + Math.min(300, sec) / 300 * RD) * 1000 + 4000; } return f.rounds * RD * 1000; }
+function isMine(f) { const id = myFighterId(); return id != null && (f.a.id === id || f.b.id === id); }
+function resultVisible(e, f) { return f.status === "done" && Date.now() >= fightStart(e, f) + fightDurMs(f) && (!isMine(f) || watchedSet().has(f.id)); }
+function resText(f) {
+  const r = f.result; if (!r) return "";
+  if (!r.winner) return "Ничья";
+  const w = r.winner === "a" ? f.a : f.b;
+  return `🏆 ${esc(w.name)} · ${r.method === "dec" ? "решение" : r.method === "sub" ? "сабмишен" : r.method === "ko" ? "нокаут" : "ТКО"}${r.method === "dec" ? "" : ", р." + r.round}`;
+}
+function fightRowHtml(e, f) {
+  const s = fightStart(e, f), now = Date.now(), mine = isMine(f);
+  let status;
+  if (now < s) status = `<span class="tag">через ${fmtLeft(s - now)}</span>`;
+  else if (f.status !== "done" || now < s + fightDurMs(f)) status = `<span class="tag live">LIVE</span>`;
+  else status = resultVisible(e, f) ? resText(f) : `<span class="tag">результат скрыт — смотри бой</span>`;
+  return `<div class="fight-row ${mine ? "mine" : ""}" onclick="openFight(${f.id})">
+    <div class="vs"><span>${flagOf(f.a.country)} ${esc(f.a.name)}</span><span style="color:var(--red)">vs</span><span style="text-align:right">${esc(f.b.name)} ${flagOf(f.b.country)}</span></div>
+    <div class="meta"><span>${f.title ? '<span class="tag gold">🏆 титул</span> ' : ""}${f.wc ? wcName(f.wc) + " · " : ""}${f.rounds} р. · ${fmtDT(s).replace(/,/, "")}</span><span style="text-align:right">${status}</span></div></div>`;
+}
+async function renderEvents(load) {
+  if (load) { const evs = await loadEvents(); pokeEngine(evs); }
+  const evs = state.events || [], now = Date.now();
+  const up = evs.filter(e => e.fights.some(f => f.status !== "done" || now < fightStart(e, f) + fightDurMs(f))).sort((a, b) => new Date(a.start_at) - new Date(b.start_at));
+  const past = evs.filter(e => !up.includes(e)).slice(0, 8);
+  const card = e => `<div class="card"><div class="row" style="padding-top:0"><b>${esc(e.name)}</b><span class="hint" style="margin:0">${fmtDT(e.start_at)}</span></div>${e.fights.length ? e.fights.map(f => fightRowHtml(e, f)).join("") : `<div class="hint">Бои ещё не назначены</div>`}</div>`;
+  $("ev-body").innerHTML = (up.length ? `<label class="form-label">Ближайшие карды</label>` + up.map(card).join("") : `<div class="card"><div class="hint" style="text-align:center;margin:0">Ближайших боёв нет</div></div>`) + (past.length ? `<label class="form-label" style="margin-top:8px">Прошедшие</label>` + past.map(card).join("") : "");
+}
+
+/* ---------- просмотр боя с комментариями ---------- */
+let fv = null;
+const fvOff = e => e.r === 0 ? 0 : ((e.r - 1) * RD + e.t / 300 * RD) * 1000;
+function fvStop() { if (fv && fv.timer) clearInterval(fv.timer); if (fv && fv.poll) clearInterval(fv.poll); }
+function fvBack() { const from = fv && fv.from; fvStop(); fv = null; if (from === "dev") devEvent(dvCtx.id); else if (from === "career") renderCareer(); else { showScreen("screen-events"); renderEvents(true); } }
+async function openFight(id) {
+  const from = $("screen-dev-event").classList.contains("active") ? "dev" : $("screen-career").classList.contains("active") ? "career" : "events";
+  fvStop(); fv = { id, from, shown: 0, data: null, timer: null, poll: null, done: false };
+  $("fv-feed").innerHTML = ""; $("fv-result").innerHTML = ""; $("fv-state").textContent = ""; $("fv-skip").style.display = "none";
+  $("fv-top").innerHTML = ""; $("fv-bars").innerHTML = ""; showScreen("screen-fight");
+  await fvLoad();
+}
+function fvRenderTop() {
+  const d = fv.data, a = d.a, b = d.b;
+  $("fv-head").innerHTML = `${esc(d.event)} · ${d.title ? "🏆 титульный бой · " : ""}${d.wc ? wcName(d.wc) + " · " : ""}${d.rounds} раундов`;
+  $("fv-top").innerHTML = `<div class="side">${fighterSVG(a.look)}<div class="nm">${flagOf(a.country)} ${esc(a.name)}</div><div class="small-note" id="fv-ra">&nbsp;</div></div>
+    <div class="fv-mid"><b id="fv-rd">VS</b><span class="small-note" id="fv-clock"></span></div>
+    <div class="side"><div style="transform:scaleX(-1);display:inline-block">${fighterSVG(b.look)}</div><div class="nm">${flagOf(b.country)} ${esc(b.name)}</div><div class="small-note" id="fv-rb">&nbsp;</div></div>`;
+  $("fv-bars").innerHTML = `<div><div class="lbl">Здоровье</div><div class="bar"><i id="fv-ha" style="width:100%"></i></div><div class="lbl">Выносливость</div><div class="bar blue"><i id="fv-sa" style="width:100%"></i></div></div>
+    <div><div class="lbl">Здоровье</div><div class="bar"><i id="fv-hb" style="width:100%"></i></div><div class="lbl">Выносливость</div><div class="bar blue"><i id="fv-sb" style="width:100%"></i></div></div>`;
+}
+async function fvLoad() {
+  const { data } = await sb.rpc("fight_get", { p_fight: fv.id });
+  if (!data) { $("fv-state").textContent = "Бой не найден"; return; }
+  fv.data = data; fvRenderTop();
+  const start = new Date(data.event_start).getTime() + data.ord * FIGHT_GAP;
+  fv.start = start;
+  if (data.status === "done" && data.log) return fvPlay();
+  const wait = async () => {
+    const now = Date.now();
+    if (now < start) { $("fv-state").textContent = `Бой начнётся через ${fmtLeft(start - now)}`; return; }
+    $("fv-state").textContent = "Бойцы выходят в октагон…";
+    await pokeEngine([{ start_at: data.event_start, fights: [{ ord: data.ord, status: data.status }] }]);
+    const r = await sb.rpc("fight_get", { p_fight: fv.id });
+    if (r.data && r.data.status === "done" && r.data.log) { clearInterval(fv.poll); fv.data = r.data; fvPlay(); }
+  };
+  await wait(); fv.poll = setInterval(wait, 3000);
+}
+function fvPlay() {
+  const d = fv.data, log = d.log || [];
+  if (!log.length) return;
+  const end = fvOff(log[log.length - 1]) + 2500;
+  const live = Date.now() >= fv.start && Date.now() < fv.start + end;
+  fv.base = live ? fv.start : Date.now();
+  fv.log = log; fv.end = end; fv.shown = 0; fv.finished = false;
+  $("fv-state").textContent = live ? "● Прямой эфир" : "Повтор боя"; $("fv-skip").style.display = "";
+  if (fv.timer) clearInterval(fv.timer); fv.timer = setInterval(fvTick, 300); fvTick();
+}
+function fvSkip() { if (fv && fv.log) { fv.base = Date.now() - fv.end - 1000; fvTick(); } }
+function fvTick() {
+  if (!fv || !fv.log) return;
+  const el = Date.now() - fv.base; let last = null;
+  while (fv.shown < fv.log.length && fvOff(fv.log[fv.shown]) <= el) {
+    const e = fv.log[fv.shown++]; last = e;
+    const small = (e.k === "round" || e.k === "start") ? "" : `<small>Раунд ${e.r} · ${fmtSec(e.t)}</small>`;
+    $("fv-feed").insertAdjacentHTML("afterbegin", `<div class="ln ${e.k}">${small}${esc(e.x)}</div>`);
+  }
+  if (last) {
+    $("fv-ha").style.width = last.ha + "%"; $("fv-hb").style.width = last.hb + "%";
+    $("fv-sa").style.width = last.sa + "%"; $("fv-sb").style.width = last.sb + "%";
+  }
+  const cur = fv.log[Math.max(0, fv.shown - 1)];
+  if (cur && cur.r > 0 && !fv.finished) { $("fv-rd").textContent = "Р" + cur.r; $("fv-clock").textContent = fmtSec(cur.t); }
+  if (fv.shown >= fv.log.length && !fv.finished) fvFinish();
+}
+function fvFinish() {
+  fv.finished = true; clearInterval(fv.timer); $("fv-skip").style.display = "none"; $("fv-state").textContent = "Бой окончен"; $("fv-clock").textContent = "";
+  const d = fv.data, r = d.result || {};
+  const w = r.winner === "a" ? d.a : r.winner === "b" ? d.b : null;
+  let reward = "";
+  const id = myFighterId();
+  if (id != null && (d.a.id === id || d.b.id === id)) {
+    const pts = !w ? 4 : w.id === id ? 6 + (r.method !== "dec" ? 3 : 0) + (d.title ? 4 : 0) : 3;
+    reward = `<div class="small-note">Награда: +${pts} очков прокачки</div>`;
+  }
+  $("fv-result").innerHTML = `<div class="res-box"><b>${w ? "Победитель: " + esc(w.name) : "Ничья"}</b><div>${esc(r.text || "")}</div>${r.method && r.method !== "dec" && r.method !== "draw" ? `<div class="small-note">Раунд ${r.round}, ${r.time}</div>` : ""}${d.title && w ? `<div style="margin-top:6px">${belt(true)}</div>` : ""}${reward}</div>`;
+  $("fv-ra").textContent = recStr(d.a) + (d.a.champ ? " 🏆" : ""); $("fv-rb").textContent = recStr(d.b) + (d.b.champ ? " 🏆" : "");
+  markWatched(d.id); if (TOKEN) refreshMe();
+}
+
+/* ---------- рейтинг ---------- */
+let rk = { list: [], tab: null, from: "career" };
+async function openRank(fromDev) {
+  rk.from = fromDev ? "dev" : "career"; showScreen("screen-rank"); $("rk-body").innerHTML = `<div class="loading">Загрузка</div>`;
+  const { data } = await sb.rpc("rankings_public"); rk.list = data || [];
+  const uses = state.promo && state.promo.weight_classes;
+  rk.tab = uses ? (state.fighter && state.fighter.weight_class) || "middle" : "all";
+  renderRank();
+}
+function rkBack() { if (rk.from === "dev") devMenu(); else renderCareer(); }
+function rkSet(t) { rk.tab = t; renderRank(); }
+function renderRank() {
+  const uses = state.promo && state.promo.weight_classes;
+  $("rk-tabs").innerHTML = uses ? Object.entries(WCS).map(([k, n]) => `<span class="chip ${rk.tab === k ? "active" : ""}" onclick="rkSet('${k}')">${n}</span>`).join("") : "";
+  let list = uses ? rk.list.filter(f => f.wc === rk.tab) : rk.list;
+  list = list.slice().sort((a, b) => (b.champ ? 1 : 0) - (a.champ ? 1 : 0));
+  const id = myFighterId();
+  $("rk-body").innerHTML = list.length ? list.map((f, i) => `<div class="rk-row" style="${f.id === id ? "background:var(--red-l);margin:0 -16px;padding:9px 16px" : ""}"><span class="rk-n">${i + 1}</span>${miniArt(f.look)}<span class="nm">${flagOf(f.country)} ${esc(f.name)} ${f.champ ? "🏆" : ""}<small class="rk-sub">${STYLES[f.style]}${f.bot ? " · бот" : ""}</small></span><b>${recStr(f)}</b></div>`).join("") : `<div class="hint" style="text-align:center;margin:0">В этой категории пока никого нет</div>`;
+}
+
+/* ---------- выбор категории при создании бойца ---------- */
+const fcWc = { v: "middle" };
+const _fcRender0 = fcRender;
+fcRender = function () {
+  _fcRender0();
+  const uses = state.promo && state.promo.weight_classes;
+  $("fc-wc-card").style.display = uses ? "" : "none";
+  if (uses) $("fc-wc").innerHTML = Object.entries(WCS).map(([k, n]) => `<span class="chip ${fcWc.v === k ? "active" : ""}" onclick="fcWc.v='${k}';fcRender()">${n}</span>`).join("");
+};
+fighterCreate = async function () {
+  hideError("fc-error");
+  const first = $("fc-first").value.trim(), last = $("fc-last").value.trim();
+  if (first.length < 2 || last.length < 2) return showError("fc-error", "Введи имя и фамилию (минимум 2 символа)");
+  const btn = $("fc-btn"); btn.disabled = true;
+  const uses = state.promo && state.promo.weight_classes;
+  const { data, error } = await sb.rpc("fighter_create", { p_token: TOKEN, p_first: first, p_last: last, p_country: fc.country, p_style: fc.style, p_look: fc.look, p_wc: uses ? fcWc.v : null });
+  btn.disabled = false;
+  if (error) return showError("fc-error", error.message);
+  state.fighter = data; toast("Боец создан", true); renderCareer();
+};
+
+/* ===================== РАЗРАБОТЧИК ===================== */
+const _devMenu0 = devMenu;
+devMenu = async function () { state.devOn = true; state.fighter = state.fighter; await _devMenu0(); $("dev-weights-btn").style.display = state.promo && state.promo.weight_classes ? "" : "none"; };
+const _devLogout0 = devLogout;
+devLogout = function () { state.devOn = false; _devLogout0(); };
+async function devLoadFighters() { const { data, error } = await sb.rpc("dev_fighters", { p_code: DEV_CODE }); if (error) { toast(error.message); return state.devF || []; } state.devF = data || []; return state.devF; }
+
+devFighters = async function () {
+  showScreen("screen-dev-fighters"); const el = $("dev-fighters-list"); el.innerHTML = `<div class="loading">Загрузка</div>`;
+  const list = await devLoadFighters();
+  el.innerHTML = list.length ? list.map(f => `<div class="rk-row" onclick="devFighter(${f.id},'list')">${miniArt(f.look)}<span class="nm">${flagOf(f.country)} ${esc(f.first_name)} ${esc(f.last_name)} ${f.champ ? "🏆" : ""}<small class="rk-sub">${STYLES[f.style]}${f.weight_class ? " · " + WCS[f.weight_class] : ""}${f.is_bot ? " · бот" : ""} · ср. ${avgStat(f).toFixed(0)}</small></span><b>${recStr(f)}</b></div>`).join("") : `<div class="hint" style="text-align:center;margin:0">Бойцов пока нет</div>`;
+};
+let dfCtx = { id: null, from: "list" };
+async function devFighter(id, from) {
+  dfCtx = { id, from: from || dfCtx.from };
+  let f = (state.devF || []).find(x => x.id === id);
+  if (!f) { await devLoadFighters(); f = state.devF.find(x => x.id === id); }
+  if (!f) return toast("Боец не найден");
+  const uses = state.promo && state.promo.weight_classes;
+  $("df-big").innerHTML = fighterSVG(f.look);
+  $("df-name").textContent = f.first_name + " " + f.last_name; $("df-belt").innerHTML = belt(f.champ);
+  $("df-sub").textContent = `${flagOf(f.country)} ${f.country} · ${STYLES[f.style]}${f.is_bot ? " · бот" : ""} · ${recStr(f)}`;
+  $("df-stats").innerHTML = `<div class="row"><span><b>Среднее по характеристикам</b></span><b style="color:var(--red)">${avgStat(f).toFixed(1)}</b></div>` +
+    STAT_DEFS.map(([k, n]) => { const v = Number((f.stats || {})[k] || 0); return `<div class="stat-row" style="grid-template-columns:118px 1fr 34px"><span>${n}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`; }).join("") +
+    `<div class="small-note" style="margin-top:8px">Тактика: ${TAC_DEFS.map(d => { const o = d.o.find(x => x[0] === (f.tactic || {})[d.k]); return d.n + " — " + (o ? o[1] : "?"); }).join(" · ")}</div>`;
+  $("df-wc-card").style.display = uses ? "" : "none";
+  if (uses) $("df-wc").innerHTML = Object.entries(WCS).map(([k, n]) => `<span class="chip ${f.weight_class === k ? "active" : ""}" onclick="devSetClass(${f.id},'${k}')">${n}</span>`).join("");
+  $("df-actions").innerHTML =
+    (f.champ ? `<button class="btn secondary" onclick="devChamp(${f.id},null)">Снять титул</button>` : `<button class="btn" onclick="devChamp(${f.id},'${f.weight_class || ""}')">🏆 Сделать чемпионом${uses && !f.weight_class ? " (сначала категория)" : ""}</button>`) +
+    (f.is_bot ? `<button class="btn secondary" onclick="devBotDelete(${f.id})">Удалить бота</button>` : "") +
+    `<button class="btn secondary" onclick="devFighterBack()">← Назад</button>`;
+  showScreen("screen-dev-fighter");
+}
+function devFighterBack() { if (dfCtx.from === "weights") devWeights(); else devFighters(); }
+async function devSetClass(id, wc) { const { error } = await sb.rpc("dev_fighter_set", { p_code: DEV_CODE, p_id: id, p_wc: wc }); if (error) return toast(error.message); await devLoadFighters(); toast("Категория изменена", true); devFighter(id); }
+async function devChamp(id, wc) {
+  const f = state.devF.find(x => x.id === id), uses = state.promo && state.promo.weight_classes;
+  if (wc === null) { const { error } = await sb.rpc("dev_set_champion", { p_code: DEV_CODE, p_wc: uses ? f.weight_class : null, p_fighter: null }); if (error) return toast(error.message); }
+  else { if (uses && !wc) return toast("Сначала выбери весовую категорию"); const { error } = await sb.rpc("dev_set_champion", { p_code: DEV_CODE, p_wc: uses ? wc : null, p_fighter: id }); if (error) return toast(error.message); }
+  await devLoadFighters(); toast("Готово", true); devFighter(id);
+}
+async function devBotDelete(id) { if (!confirm("Удалить бота?")) return; const { error } = await sb.rpc("dev_fighter_delete", { p_code: DEV_CODE, p_id: id }); if (error) return toast(error.message); toast("Бот удалён", true); devFighters(); }
+
+/* --- весовые категории --- */
+let dwTab = "middle";
+async function devWeights() {
+  showScreen("screen-dev-weights"); $("dw-body").innerHTML = `<div class="loading">Загрузка</div>`;
+  await devLoadFighters(); renderDevWeights();
+}
+function renderDevWeights() {
+  const list = state.devF || [], none = list.filter(f => !f.weight_class);
+  const tabs = Object.entries(WCS).map(([k, n]) => `<span class="chip ${dwTab === k ? "active" : ""}" onclick="dwTab='${k}';renderDevWeights()">${n} (${list.filter(f => f.weight_class === k).length})</span>`);
+  if (none.length) tabs.push(`<span class="chip ${dwTab === "none" ? "active" : ""}" onclick="dwTab='none';renderDevWeights()">Без (${none.length})</span>`);
+  $("dw-tabs").innerHTML = tabs.join("");
+  let cur = dwTab === "none" ? none : list.filter(f => f.weight_class === dwTab);
+  cur = cur.slice().sort((a, b) => (b.champ ? 1 : 0) - (a.champ ? 1 : 0) || (b.wins * 3 + b.draws) - (a.wins * 3 + a.draws));
+  $("dw-body").innerHTML = cur.length ? cur.map((f, i) => `<div class="rk-row" onclick="devFighter(${f.id},'weights')"><span class="rk-n">${i + 1}</span>${miniArt(f.look)}<span class="nm">${flagOf(f.country)} ${esc(f.first_name)} ${esc(f.last_name)} ${f.champ ? "🏆" : ""}<small class="rk-sub">${STYLES[f.style]}${f.is_bot ? " · бот" : ""} · ср. ${avgStat(f).toFixed(0)}</small></span><b>${recStr(f)}</b></div>`).join("") : `<div class="hint" style="text-align:center;margin:0">В этой категории пока никого нет</div>`;
+}
+
+/* --- карды и бои --- */
+async function devEvents() {
+  state.devOn = true; showScreen("screen-dev-events"); hideError("de-error");
+  if (!$("de-start").value) { const d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $("de-start").value = d.toISOString().slice(0, 16); }
+  const evs = await loadEvents(); pokeEngine(evs);
+  $("de-list").innerHTML = evs.length ? evs.map(e => { const n = e.fights.length, dn = e.fights.filter(f => f.status === "done").length; return `<div class="card" style="cursor:pointer;margin-top:12px" onclick="devEvent(${e.id})"><div class="row" style="padding:0 0 4px"><b>${esc(e.name)}</b><span class="tag ${dn === n && n ? "" : "live"}" style="${dn === n && n ? "" : "animation:none"}">${n ? `${dn}/${n} боёв` : "пусто"}</span></div><div class="hint" style="margin:0">${fmtDT(e.start_at)}</div></div>`; }).join("") : "";
+}
+async function devEventCreate() {
+  hideError("de-error"); const name = $("de-name").value.trim(), st = $("de-start").value;
+  if (!name) return showError("de-error", "Введи название карда"); if (!st) return showError("de-error", "Выбери дату и время");
+  const { data, error } = await sb.rpc("dev_event_create", { p_code: DEV_CODE, p_name: name, p_start: new Date(st).toISOString() });
+  if (error) return showError("de-error", error.message);
+  $("de-name").value = ""; toast("Кард создан", true); devEvent(data);
+}
+let dvCtx = { id: null, rounds: 3, title: false };
+async function devEvent(id) {
+  dvCtx.id = id; hideError("dv-error"); showScreen("screen-dev-event");
+  const [evs, fl] = await Promise.all([loadEvents(), devLoadFighters()]);
+  const e = evs.find(x => x.id === id); if (!e) return devEvents();
+  dvCtx.ev = e; $("dv-title").textContent = e.name; $("dv-name").value = e.name;
+  const d = new Date(e.start_at); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $("dv-start").value = d.toISOString().slice(0, 16);
+  const locked = e.fights.some(f => f.status !== "scheduled");
+  $("dv-fights").innerHTML = e.fights.length ? e.fights.map(f => `<div class="fight-row" style="cursor:default"><div class="vs"><span>${flagOf(f.a.country)} ${esc(f.a.name)}</span><span style="color:var(--red)">vs</span><span style="text-align:right">${esc(f.b.name)} ${flagOf(f.b.country)}</span></div><div class="meta"><span>${f.title ? '<span class="tag gold">🏆 титул</span> ' : ""}${f.wc ? wcName(f.wc) + " · " : ""}${f.rounds} р. · старт ${fmtDT(fightStart(e, f)).replace(/,/, "")} · ${f.status === "done" ? resText(f) : f.status === "simulating" ? "считается…" : "ждёт"}</span><span>${f.status === "scheduled" ? `<button class="btn small secondary" onclick="devFightDelete(${f.id})">Убрать</button>` : `<button class="btn small secondary" onclick="openFight(${f.id})">Смотреть</button>`}</span></div></div>`).join("") : `<div class="hint" style="margin:0">Боёв пока нет</div>`;
+  $("dv-add").style.display = locked ? "none" : "";
+  dvCtx.rounds = 3; dvCtx.title = false; devAddRender(true);
+}
+function devAddRender(reset) {
+  const e = dvCtx.ev, taken = new Set(); e.fights.forEach(f => { taken.add(f.a.id); taken.add(f.b.id); });
+  const uses = state.promo && state.promo.weight_classes;
+  const list = (state.devF || []).filter(f => !taken.has(f.id));
+  const opt = f => `<option value="${f.id}">${esc(f.first_name)} ${esc(f.last_name)} — ${STYLES[f.style]}${uses ? ", " + (f.weight_class ? WCS[f.weight_class] : "без категории") : ""}, ${recStr(f)}${f.champ ? " 🏆" : ""}</option>`;
+  const selA = $("dv-a"), keepA = selA.value;
+  if (reset) selA.innerHTML = `<option value="">Боец 1…</option>` + list.map(opt).join("");
+  const a = (state.devF || []).find(f => String(f.id) === String(selA.value));
+  const cand = list.filter(f => (!a || f.id !== a.id) && (!uses || !a || f.weight_class === a.weight_class));
+  const keepB = $("dv-b").value;
+  $("dv-b").innerHTML = `<option value="">Боец 2…</option>` + cand.map(opt).join("");
+  if (cand.some(f => String(f.id) === keepB)) $("dv-b").value = keepB;
+  $("dv-rounds").innerHTML = [3, 5].map(n => `<span class="chip ${dvCtx.rounds === n ? "active" : ""}" onclick="dvCtx.rounds=${n};dvCtx.title=${n === 5 ? "dvCtx.title" : "false"};devAddRender()">${n} раунда</span>`.replace("3 раунда", "3 раунда").replace("5 раунда", "5 раундов")).join("");
+  $("dv-title-sw").innerHTML = [[false, "Обычный бой"], [true, "🏆 Титульный"]].map(([v, n]) => `<span class="chip ${dvCtx.title === v ? "active" : ""}" onclick="dvCtx.title=${v};if(${v})dvCtx.rounds=5;devAddRender()">${n}</span>`).join("");
+}
+document.addEventListener("change", ev => { if (ev.target && ev.target.id === "dv-a") devAddRender(false); });
+async function devFightAdd() {
+  hideError("dv-error"); const a = Number($("dv-a").value), b = Number($("dv-b").value);
+  if (!a || !b) return showError("dv-error", "Выбери двух бойцов");
+  const { error } = await sb.rpc("dev_fight_add", { p_code: DEV_CODE, p_event: dvCtx.id, p_a: a, p_b: b, p_rounds: dvCtx.rounds, p_title: dvCtx.title, p_wc: null });
+  if (error) return showError("dv-error", error.message);
+  toast("Бой добавлен", true); devEvent(dvCtx.id);
+}
+async function devFightDelete(id) { const { error } = await sb.rpc("dev_fight_delete", { p_code: DEV_CODE, p_id: id }); if (error) return toast(error.message); devEvent(dvCtx.id); }
+async function devEventSave() {
+  const st = $("dv-start").value; if (!st) return toast("Выбери время");
+  const { error } = await sb.rpc("dev_event_update", { p_code: DEV_CODE, p_id: dvCtx.id, p_name: $("dv-name").value, p_start: new Date(st).toISOString() });
+  if (error) return toast(error.message); toast("Сохранено", true); devEvent(dvCtx.id);
+}
+async function devEventNow() {
+  const { error } = await sb.rpc("dev_event_update", { p_code: DEV_CODE, p_id: dvCtx.id, p_name: $("dv-name").value, p_start: new Date(Date.now() - 5000).toISOString() });
+  if (error) return toast(error.message);
+  toast("Кард запущен", true); _poke = 0; await devEvent(dvCtx.id); pokeEngine(state.events);
+}
+async function devEventDelete() { if (!confirm("Удалить кард вместе с боями?")) return; const { error } = await sb.rpc("dev_event_delete", { p_code: DEV_CODE, p_id: dvCtx.id }); if (error) return toast(error.message); toast("Кард удалён", true); devEvents(); }
+
+/* --- боты --- */
+const NAMES = {
+  "США": [["Джейк","Тайлер","Коди","Брэндон","Дилан","Остин","Колтон","Трэвис"],["Миллер","Андерсон","Брукс","Харрис","Колдуэлл","Рейнольдс","Купер","Мэйсон"]],
+  "Россия": [["Иван","Дмитрий","Артём","Никита","Сергей","Максим","Руслан","Тимур"],["Кузнецов","Соколов","Морозов","Волков","Лебедев","Орлов","Зайцев","Власов"]],
+  "Бразилия": [["Тьяго","Рафаэль","Лукас","Густаво","Маркус","Диего","Алекс","Родриго"],["Силва","Соуза","Оливейра","Кардозо","Ногейра","Феррейра","Баррос","Лима"]],
+  "Великобритания": [["Оливер","Джек","Гарри","Чарли","Лиам","Оуэн","Уильям","Эван"],["Смит","Тейлор","Робертс","Хьюз","Баркер","Грей","Дэвис","Хилл"]],
+  "Ирландия": [["Шон","Киран","Конор","Падрик","Эйдан","Донал","Шейн","Бренден"],["О’Брайен","Мёрфи","Келли","Райан","Дойл","Бирн","Макдональд","Уолш"]],
+  "Канада": [["Итан","Нолан","Райан","Мэтью","Лэндон","Картер","Блейк","Грант"],["Тремблей","Грин","Кэмпбелл","Фрейзер","Маккензи","Росс","Мартин","Бёрк"]],
+  "Мексика": [["Хосе","Карлос","Диего","Эмилиано","Хавьер","Рикардо","Алехандро","Мигель"],["Гарсия","Ортега","Ромеро","Эрнандес","Мендоса","Сандоваль","Рамос","Кортес"]],
+  "Франция": [["Люка","Матьё","Тео","Антуан","Бастьен","Реми","Жюльен","Янис"],["Мартен","Дюбуа","Леруа","Моро","Фурнье","Роше","Леблан","Гарнье"]],
+  "Германия": [["Лукас","Мориц","Йонас","Феликс","Тило","Нико","Давид","Макс"],["Шмидт","Вагнер","Фишер","Байер","Вебер","Хартманн","Краузе","Брандт"]],
+  "Италия": [["Маттео","Лоренцо","Алессио","Федерико","Андреа","Давиде","Рикардо","Томмазо"],["Росси","Ферраро","Конти","Греко","Бруно","Галло","Моретти","Донати"]],
+  "Испания": [["Пабло","Адриан","Хавьер","Рубен","Серхио","Иван","Эктор","Марио"],["Лопес","Мартинес","Санчес","Ромеро","Наварро","Диас","Сантос","Вега"]],
+  "Польша": [["Якуб","Павел","Мацей","Кароль","Лукаш","Матеуш","Ярослав","Томаш"],["Ковальский","Новак","Левандовский","Мазур","Зелинский","Врубель","Войчик","Адамчик"]],
+  "Нидерланды": [["Ян","Тим","Дирк","Рутгер","Йорис","Бас","Стейн","Мартен"],["Де Врис","Янсен","Ван Дейк","Бакер","Виссер","Мюллер","Янссен","Хендрикс"]],
+  "Швеция": [["Эрик","Оскар","Густав","Лео","Ларс","Матс","Ким","Андерс"],["Юханссон","Нильссон","Эрикссон","Лундберг","Сундберг","Хольм","Берг","Экстрём"]],
+  "Австралия": [["Джош","Лахлан","Коннор","Харрисон","Мэтт","Брэди","Клинтон","Зак"],["Уилсон","Кэмерон","Кларк","Паттерсон","Хоукинс","Рейд","Нортон","Бейкер"]],
+  "Япония": [["Хирото","Кэнта","Рёта","Сота","Такуми","Юто","Дайки","Кацуми"],["Танака","Ямамото","Сато","Судзуки","Хаяси","Мори","Фудзита","Ёсида"]],
+  "Китай": [["Вэй","Лэй","Цзюнь","Хао","Бо","Чэнь","Лун","Ган"],["Ван","Ли","Чжан","Лю","Ян","Хуан","Чжао","Сунь"]],
+  "Южная Корея": [["Мин-джун","Дон-хён","Ю-джин","Сон-ху","Чи-ву","Хён-у","Тэ-ян","Джин-у"],["Ким","Пак","Чхве","Чон","Кан","Чо","Юн","Лим"]],
+  "Нигерия": [["Чидо","Эмека","Тобе","Олу","Касим","Ибе","Юсуф","Ннаму"],["Околи","Адебайо","Эзе","Обинна","Балогун","Ннамди","Оджо","Окафор"]],
+  "Украина": [["Богдан","Тарас","Олег","Андрей","Назар","Василь","Остап","Ярослав"],["Шевченко","Мельник","Бондаренко","Ковальчук","Лысенко","Ткаченко","Петренко","Гончар"]],
+  "Армения": [["Ашот","Арам","Тигран","Гор","Левон","Нарек","Вардан","Арсен"],["Саргсян","Акопян","Мартиросян","Погосян","Оганесян","Григорян","Манукян","Хачатрян"]],
+  "Грузия": [["Гиорги","Леван","Ника","Тамаз","Георгий","Зураб","Давит","Ираклий"],["Беридзе","Капанадзе","Гелашвили","Чихладзе","Маисурадзе","Джанашия","Хутсишвили","Мчедлидзе"]],
+  "Дагестан": [["Магомед","Хабиб","Рамазан","Али","Абдулрашид","Саид","Умар","Заур"],["Исаев","Магомедов","Алиев","Омаров","Гаджиев","Расулов","Исмаилов","Курбанов"]],
+};
+const db = { count: 10, style: "any", wc: "any", level: 4, list: [] };
+const rndPick = a => a[Math.floor(Math.random() * a.length)];
+function dbGen() {
+  const uses = state.promo && state.promo.weight_classes, styles = Object.keys(STYLES), wcs = Object.keys(WCS); db.list = []; const used = new Set();
+  for (let i = 0; i < db.count; i++) {
+    let c, first, last, tries = 0; do { c = rndPick(FIGHTER_COUNTRIES)[0]; const nm = NAMES[c]; first = rndPick(nm[0]); last = rndPick(nm[1]); tries++; } while (used.has(first + last) && tries < 20);
+    used.add(first + last);
+    db.list.push({ first, last, country: c, style: db.style === "any" ? rndPick(styles) : db.style, look: 1 + Math.floor(Math.random() * 10), wc: uses ? (db.wc === "any" ? wcs[i % 3] : db.wc) : "", level: Math.max(1, Math.min(12, db.level + Math.round(Math.random() * 2 - 1))) });
+  }
+  dbRender(true);
+}
+function dbRender(onlyPrev) {
+  const uses = state.promo && state.promo.weight_classes;
+  if (!onlyPrev) {
+    $("db-count").innerHTML = [5, 10, 20, 40].map(n => `<span class="chip ${db.count === n ? "active" : ""}" onclick="db.count=${n};dbGen()">${n}</span>`).join("");
+    $("db-style").innerHTML = [["any", "Любой"]].concat(Object.entries(STYLES)).map(([k, n]) => `<span class="chip ${db.style === k ? "active" : ""}" onclick="db.style='${k}';dbGen()">${n}</span>`).join("");
+    $("db-wc-wrap").style.display = uses ? "" : "none";
+    $("db-wc").innerHTML = [["any", "Поровну"]].concat(Object.entries(WCS)).map(([k, n]) => `<span class="chip ${db.wc === k ? "active" : ""}" onclick="db.wc='${k}';dbGen()">${n}</span>`).join("");
+    $("db-level").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<span class="chip ${db.level === n ? "active" : ""}" onclick="db.level=${n};dbGen()">${n}</span>`).join("");
+  }
+  $("db-prev").innerHTML = db.list.map(b => `<div class="rk-row" style="cursor:default">${miniArt(b.look)}<span class="nm">${flagOf(b.country)} ${esc(b.first)} ${esc(b.last)}<small class="rk-sub">${STYLES[b.style]}${b.wc ? " · " + WCS[b.wc] : ""} · ур. ${b.level}</small></span></div>`).join("");
+}
+function devBots() { state.devOn = true; hideError("db-error"); showScreen("screen-dev-bots"); dbRender(false); dbGen(); }
+async function dbCreate() {
+  hideError("db-error"); const btn = $("db-btn"); btn.disabled = true;
+  const { data, error } = await sb.rpc("dev_bot_create", { p_code: DEV_CODE, p_bots: db.list });
+  btn.disabled = false;
+  if (error) return showError("db-error", error.message);
+  toast(`Создано ботов: ${data}`, true); devFighters();
+}
+
+/* ---------- обновление данных на экранах ---------- */
+let _tk = 0;
+setInterval(async () => {
+  if (!sb) return; _tk++;
+  const on = id => { const e = $(id); return e && e.classList.contains("active"); };
+  try {
+    if (on("screen-events")) renderEvents(_tk % 2 === 0);
+    else if (on("screen-career") && _tk % 5 === 0 && state.fighter) loadNextFight();
+    else if (on("screen-dev-events") && _tk % 3 === 0) { const evs = await loadEvents(); pokeEngine(evs); }
+    else if (on("screen-train")) renderTrain();
+  } catch (e) {}
+}, 4000);
+
+initStart();
+</script>
+</body></html>
